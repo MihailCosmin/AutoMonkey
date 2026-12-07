@@ -601,6 +601,17 @@
       "short": "Image waits: is_on_screen raises with pyscreeze 1.0, waits ignore confidence, no cancel",
       "details": "Found by CyberMonkey-N5 with automonkey 0.4.6, pyautogui 0.9.54, pyscreeze 1.0.1. (1) img_funcs.is_on_screen raises pyautogui.ImageNotFoundException instead of returning False when the image is absent (pyscreeze >= 1.0 raises by default), so waituntil fails at once instead of waiting, waitwhile fails as soon as the image disappears, and chain() on an image target fails at once instead of waiting; checked live: is_on_screen(absent image) raised. Fix: catch pyautogui/pyscreeze ImageNotFoundException in is_on_screen (and get_center). (2) _wait_for_target checks with the fixed confidence 0.9 (is_on_screen) while the click uses the step confidence, and it calls is_on_screen before looking at skip, so a step with confidence < 0.9 or skip=True fails when the match is below 0.9; pass the step confidence and test skip first. (3) _wait_for_target shows a pyautogui confirm box after 30 s and calls sys.exit() on Stop: a library must not exit the caller; raise a timeout exception instead (timeout as a chain()/step option). (4) Add a way to cancel waits from another thread: a cancel threading.Event (or callable) argument for chain(), waituntil, waitwhile and wait_control polling, so GUIs (CyberMonkey) and the MCP server can stop a running step. CyberMonkey works around (1)-(4) in src/runner (own stoppable image waits, passes the found point to chain()); once this is released CyberMonkey can drop the workaround. Add tests with a mocked locateOnScreen that raises.",
       "done": null
+    },
+    {
+      "id": "AutoMonkey-N64",
+      "section": "main",
+      "status": "todo",
+      "group": "",
+      "model": "sonnet",
+      "effort": "medium",
+      "short": "Public window_rect(), window_at(x, y) and monitors() with display scale",
+      "details": "Asked by CyberMonkey-N11 (window-relative coordinates, DPI/multi-monitor-safe targets). CyberMonkey needs, on Windows and Linux: (1) window_rect(window, timeout=0) -> (left, top, right, bottom) of the first visible top-level window whose title matches (regex anywhere, as get_window), or None; today CyberMonkey goes through get_control(window, None).rectangle() / AT-SPI extents itself (targets/uia.py, targets/atspi.py, export/python_script.py control_rect). (2) window_at(x, y) -> (title, rect) of the top-level window under a screen point (pywinauto Desktop.from_point().top_level_parent() / AT-SPI). (3) monitors() -> list of (number, left, top, width, height, scale) numbered left to right like the chain() monitor option (__monitors), with the display scale from GetDpiForMonitor on Windows (None on Linux); plus scale_at(x, y). (4) A chain() target form for coordinates relative to a window, e.g. {'click': (40, 30), 'window': 'Notepad', 'scale': 1.25}, so exported scripts need no helper. Physical pixels throughout (the _dpi_aware() of 0.4.7). CyberMonkey's targets/screens.py and the window_point/display_scale helpers in export/python_script.py are the reference implementation; when this ships, CyberMonkey can call it instead.",
+      "done": null
     }
   ]
 }
