@@ -612,6 +612,17 @@
       "short": "Public window_rect(), window_at(x, y) and monitors() with display scale",
       "details": "Asked by CyberMonkey-N11 (window-relative coordinates, DPI/multi-monitor-safe targets). CyberMonkey needs, on Windows and Linux: (1) window_rect(window, timeout=0) -> (left, top, right, bottom) of the first visible top-level window whose title matches (regex anywhere, as get_window), or None; today CyberMonkey goes through get_control(window, None).rectangle() / AT-SPI extents itself (targets/uia.py, targets/atspi.py, export/python_script.py control_rect). (2) window_at(x, y) -> (title, rect) of the top-level window under a screen point (pywinauto Desktop.from_point().top_level_parent() / AT-SPI). (3) monitors() -> list of (number, left, top, width, height, scale) numbered left to right like the chain() monitor option (__monitors), with the display scale from GetDpiForMonitor on Windows (None on Linux); plus scale_at(x, y). (4) A chain() target form for coordinates relative to a window, e.g. {'click': (40, 30), 'window': 'Notepad', 'scale': 1.25}, so exported scripts need no helper. Physical pixels throughout (the _dpi_aware() of 0.4.7). CyberMonkey's targets/screens.py and the window_point/display_scale helpers in export/python_script.py are the reference implementation; when this ships, CyberMonkey can call it instead.",
       "done": null
+    },
+    {
+      "id": "AutoMonkey-N65",
+      "section": "main",
+      "status": "todo",
+      "group": "",
+      "model": "opus",
+      "effort": "high",
+      "short": "MCP tool save_sequence: write what act ran as a CyberMonkey file (selectors, images, view)",
+      "details": "Asked by CyberMonkey-N13 (agent bridge, docs/agent-bridge.md in the CyberMonkey repo). CyberMonkey now converts .amk scripts and the session log (~/.cache/automonkey/sessions/<date>.jsonl) into its sequence format (format cybermonkey, version 1: CyberMonkey docs/file-format.md), but the log only has the script text, so coordinate clicks stay coordinates and need a person. (1) Add to every session log line the view the coordinates were in: 'view': {'origin': [x, y], 'image': [w, h], 'input': [w, h]} (screen.View origin_x/origin_y, image_w/image_h, input_w/input_h); CyberMonkey already reads it. (2) While act runs a step, remember what it hit in screen pixels: for click/dclick/rclick the control under the point (controls.walk / atspi_tree at the point: window title, control_type, name, auto_id) and a crop of the full-resolution screen around it (for example 60x30 px), for click_control the control found, for focus/launch the window title. (3) A tool save_sequence(path, last_n=None, since=None) that writes those steps as a CyberMonkey v1 file: one chain() step per command, targets as a control selector ({'window': <escaped title>, 'control': {'control_type', 'title', 'auto_id'}}) with the crop as image target (images/ next to the file, relative paths), coordinates only as a last resort and then window-relative (target 'window'); waits from wait/stable and the settle time; the agent keys 'source' {'tool': 'automonkey-mcp', ...}, 'note' (what the step did) and 'review': true on steps it is not sure of. Commands with no chain() action (OCR text, drags, checks) as in CyberMonkey's table in docs/agent-bridge.md. Tests with fake controls; check the file opens in CyberMonkey (python -m agent is not needed for it: File > Open).",
+      "done": null
     }
   ]
 }
