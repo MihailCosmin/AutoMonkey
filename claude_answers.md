@@ -1,3 +1,13 @@
+-------------------- 24.11.2026 17:11 start -----------------------------
+I have no paused work to continue. My last task, the forceSTE install test, was blocked rather than paused. forceSTE still showed "Coming soon" with no release published, so the Install button was disabled and nothing could be installed. I haven't re-checked it since.
+
+I adopted the stale modified `claude_answers.md` reply log and pushed it (ab7cb45). Everything else in AutoMonkey is committed.
+
+Tell me which task to run, or whether to retry the forceSTE install test now that a release may exist.
+
+No background process, next task can be sent
+-------------------- 24.11.2026 17:11 end -------------------------------
+
 -------------------- 23.11.2026 15:03 start -----------------------------
 The installer test is blocked at step 1: forceSTE cannot be installed from the launcher yet, so I ran none of the checks.
 
