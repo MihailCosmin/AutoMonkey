@@ -58,7 +58,7 @@ def test_confidence_maps_to_tesseract_scale(fake):
 def test_offsets(fake):
     hit = dict(cx=100, cy=100, w=40, h=10)
     assert text_funcs.target_point(hit, offset="right") == (140, 100)
-    assert text_funcs.target_point(hit, offset="above", v_offset=2) == (100, 92)
+    assert text_funcs.target_point(hit, offset="above", v_offset=2) == (100, 88)
     assert text_funcs.target_point(hit, h_offset=-5) == (95, 100)
     with pytest.raises(ValueError):
         text_funcs.target_point(hit, offset="sideways")

@@ -75,7 +75,7 @@ def is_text_on_screen(text: str, **kw) -> bool:
 
 def target_point(hit: dict, h_offset: int = 0, v_offset: int = 0, offset=None) -> tuple[int, int]:
     """Where to click: the centre of the hit, moved by `offset` (a whole box width/height
-    in the named direction, like image actions) and then by h_offset/v_offset pixels."""
+    in the named direction, like image actions) and then by h_offset (right) / v_offset (up) pixels."""
     x, y = hit["cx"], hit["cy"]
     if offset:
         try:
@@ -83,7 +83,7 @@ def target_point(hit: dict, h_offset: int = 0, v_offset: int = 0, offset=None) -
         except KeyError:
             raise ValueError(f"unknown offset {offset!r}; use one of: {', '.join(OFFSETS)}")
         x, y = x + dx * hit["w"], y + dy * hit["h"]
-    return x + int(h_offset or 0), y + int(v_offset or 0)
+    return x + int(h_offset or 0), y - int(v_offset or 0)
 
 
 def wait_text(text: str, timeout: float = 30.0, **kw) -> dict:
