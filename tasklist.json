@@ -627,12 +627,12 @@
     {
       "id": "AutoMonkey-N66",
       "section": "main",
-      "status": "todo",
+      "status": "done",
       "group": "",
       "model": "sonnet",
       "effort": "high",
       "short": "Chain actions click_text, wait_text, find_text (OCR) instead of MCP-only",
-      "details": "Needed by CyberMonkey-N62 (text targets). OCR (automonkey/ai/ocr.py, find_text and read_text MCP tools) exists only in the MCP layer; chain() has only get_text_from_region. CyberMonkey's agent import therefore converts click_text / wait_text to steps with no target (docs/agent-bridge.md). Add chain actions click_text, doubleclick_text, rightclick_text, wait_text (wait until a text is on screen, with timeout), waitwhile_text and find_text, with a region and monitor option, confidence and an offset like image actions, working on Windows and Linux X11 without the MCP server. Tesseract stays optional with the existing clear error. Tests with a fake OCR; document in README; update HISTORY and bump the version.",
+      "details": "Needed by CyberMonkey-N62 (text targets). OCR (automonkey/ai/ocr.py, find_text and read_text MCP tools) exists only in the MCP layer; chain() has only get_text_from_region. CyberMonkey's agent import therefore converts click_text / wait_text to steps with no target (docs/agent-bridge.md). Add chain actions click_text, doubleclick_text, rightclick_text, wait_text (wait until a text is on screen, with timeout), waitwhile_text and find_text, with a region and monitor option, confidence and an offset like image actions, working on Windows and Linux X11 without the MCP server. Tesseract stays optional with the existing clear error. Tests with a fake OCR; document in README; update HISTORY and bump the version. Done 10.12.2026: automonkey/text_funcs.py + chain actions (target = text; timeout, region in screen pixels, monitor 1-based, lang, confidence 0-1, offset/h_offset/v_offset, skip), chain now returns one result per step, AutoMonkeyTextNotFound, ocr.find_text min_conf; tests/test_text_funcs.py (10, fake OCR) and test_ai* pass; README 5.3, HISTORY. Version stays 0.4.7 (the unreleased one). NOT published to PyPI (needs the owner: publish_pypi.py); CyberMonkey uses the local source until then. Not verified with real tesseract on a real screen.",
       "touches": [
         "automonkey/automonkey.py",
         "automonkey/constants.py",
@@ -640,7 +640,7 @@
         "automonkey/ai/ocr.py",
         "tests/*"
       ],
-      "done": null
+      "done": "2026-12-10T20:04:39"
     }
   ]
 }
