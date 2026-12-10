@@ -46,6 +46,7 @@ from .exceptions import AutoMonkeyTimeout
 from .exceptions import AutoMonkeyCancelled
 
 from . import text_funcs
+from .screen_funcs import window_rect, window_at, monitors, scale_at, window_point
 from .text_funcs import click_text, doubleclick_text, rightclick_text, wait_text, waitwhile_text, find_text  # OCR
 
 from .mouse_tracker import track_mouse
@@ -162,6 +163,8 @@ def _prepare_step(raw_step: dict) -> dict:
         monitor=1,
         timeout=None,
         region=None,
+        window=None,
+        scale=None,
         lang="eng",
         given=set(),
     )
@@ -178,6 +181,8 @@ def _prepare_step(raw_step: dict) -> dict:
         step["monitor"] = arg_pair[1] if arg_pair[0] == 'monitor' else step["monitor"]
         step["timeout"] = float(arg_pair[1]) if arg_pair[0] == 'timeout' else step["timeout"]
         step["region"] = tuple(int(v) for v in arg_pair[1]) if arg_pair[0] == 'region' else step["region"]
+        step["window"] = arg_pair[1] if arg_pair[0] == 'window' else step["window"]
+        step["scale"] = arg_pair[1] if arg_pair[0] == 'scale' else step["scale"]
         step["lang"] = str(arg_pair[1]) if arg_pair[0] == 'lang' else step["lang"]
         step["given"].add(arg_pair[0])
 
@@ -270,6 +275,22 @@ def __target_1(step: dict):
     step["target"] = step["target"].split("+") if step["action"] in ("keys", "keys2") else step["target"]
     return step
 
+def __target_window(step: dict):
+    """A mouse action with a (x, y) target and `window`: x, y are relative to that window's
+    top-left corner (times `scale`), turned into screen pixels now, when the step runs."""
+    if (step["window"] is not None and step["action"] in MOUSE_ACTIONS
+            and isinstance(step["target"], (tuple, list)) and len(step["target"]) == 2):
+        wait = 10 if step["timeout"] is None else step["timeout"]
+        try:
+            step["target"] = tuple(window_point(step["window"], *step["target"],
+                                                scale=step["scale"], timeout=wait))
+        except LookupError as err:
+            if step["skip"]:
+                step["action"] = "skip"
+            else:
+                raise AutoMonkeyTimeout(str(err)) from err
+    return step
+
 def __target_2(step: dict):
     monitors = __monitors()
     try:
@@ -305,6 +326,10 @@ def chain(*steps: dict, debug=False, cancel=None):
                 * v_offset - optional. Vertical offset from the center of the target.
                 * h_offset - optional. Horizontal offset from the center of the target.
                 * offset - optional. Offset from the center of the target. Overrides v_offset and h_offset.
+                * window, scale - optional, mouse actions with an (x, y) target: x, y are relative to the top-left
+                  corner of the window whose title matches `window` (regex), multiplied by `scale`
+                  (1.25 for coordinates measured at 125%, "auto" = the display scale there):
+                  dict(click=(40, 30), window="Notepad", scale=1.25).
                 * monitor - optional. Monitor number to perform the action on. Defaults to 1.
                 * timeout - optional. Seconds to wait for an image target (and for waituntil / waitwhile)
                   before AutoMonkeyTimeout is raised. Default: wait forever (see `cancel`).
@@ -358,6 +383,10 @@ def chain(*steps: dict, debug=False, cancel=None):
         __debug_1(debug, step)
 
         step = __target_1(step)
+        step = __target_window(step)
+        if step["action"] == "skip":
+            results.append(None)
+            continue
         step = __target_2(step)
 
         if step["action"] in TEXT_ACTIONS:

@@ -563,6 +563,13 @@ def _is_wayland_session() -> bool:
     return bool(os.environ.get("WAYLAND_DISPLAY")) and os.environ.get("XDG_SESSION_TYPE", "").lower() != "x11"
 
 
+def _atspi_rect(acc):
+    """(left, top, right, bottom) of an accessible in screen pixels."""
+    Atspi = _atspi()
+    e = acc.get_extents(Atspi.CoordType.SCREEN)
+    return e.x, e.y, e.x + e.width, e.y + e.height
+
+
 def _click_at_extents(Atspi, ctrl, button: str, double: bool):
     """Mouse click at the control's screen extents (works on X11/Xwayland). On a Wayland
     session this is unreliable (no arbitrary pointer warping) - callers should check

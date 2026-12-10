@@ -328,6 +328,14 @@ or
     `find_text` returns the matches (dicts with `text`, `x`, `y`, `w`, `h`, `cx`, `cy`), and `chain`
     returns one result per step. The same functions can be called directly (`from automonkey import click_text`).
 
+- **Window and monitor geometry** (physical pixels, Windows and Linux):
+  `window_rect(window, timeout=0)` -> `(left, top, right, bottom)` of the first visible window whose
+  title matches (regex), or `None`; `window_at(x, y)` -> `(title, rect)` of the window under a screen
+  point; `monitors()` -> `[(number, left, top, width, height, scale)]` numbered from 1 left to right
+  like `monitor` (scale 1.25 = 125% on Windows, `None` on Linux); `scale_at(x, y)`. In `chain`, a mouse
+  step with `window` takes its `(x, y)` relative to that window (times `scale`, a number or `"auto"`):
+  `dict(click=(40, 30), window="Notepad", scale=1.25)`.
+
     ```python
         chain(
             dict(click_text="Save as", timeout=5, region=(0, 0, 800, 600)),

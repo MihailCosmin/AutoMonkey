@@ -1,3 +1,18 @@
+-------------------- 10.12.2026 20:48 start -----------------------------
+N63 is fixed and pushed. The 42 fast tests I ran pass, including the new `tests/test_image_waits.py`, where a mocked `locateOnScreen` raises `ImageNotFoundException` as pyscreeze 1.0 does. I did not run any of it on a real screen. I also didn't test the Linux `wait_control` change.
+
+- **Raising when absent:** `is_on_screen` now returns `False` and `get_center` returns `None` when the image isn't there. Both also take a `confidence` argument.
+- **Confidence and skip:** image waits use the step's own confidence. `skip=True` checks once, without waiting. Before, `skip` with an absent image crashed.
+- **No exit:** the 30 s confirm box and `sys.exit()` are gone. Waits raise `AutoMonkeyTimeout` or `AutoMonkeyCancelled`, both new in `exceptions.py`.
+- **Timeout and cancel:** `waituntil` and `waitwhile` take `confidence`, `timeout` and `cancel`. `chain()` takes `cancel=` and a step `timeout`. `cancel` is a `threading.Event` or a callable. `wait_control` takes `cancel=` on both the Windows and Linux backends.
+
+**Behaviour change:** image waits now wait forever unless a `timeout` or `cancel` is given. They no longer show a prompt after 30 s. Say so if you want a default timeout.
+
+I also committed the old uncommitted `claude_answers.md` log as "adopt stale work: claude_answers.md reply log". It is now committed and pushed with everything else.
+
+No background process, next task can be sent
+-------------------- 10.12.2026 20:48 end -------------------------------
+
 -------------------- 08.12.2026 11:21 start -----------------------------
 Drive C now has 34.5 GB free, up from 18.8 GB (+15.7 GB). Docker's disk file is still 21 GB, though. I removed 15.6 GB of unused Docker images inside it, but Windows only gets that space back when the file is compacted, and that needs administrator rights I don't have.
 
