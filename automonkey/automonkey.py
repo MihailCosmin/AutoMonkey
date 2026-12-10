@@ -42,6 +42,8 @@ from .constants import COMMON_APPS
 from .exceptions import AutoMonkeyNoAction
 from .exceptions import AutoMonkeyNoTarget
 from .exceptions import AutoMonkeyTextNotFound
+from .exceptions import AutoMonkeyTimeout
+from .exceptions import AutoMonkeyCancelled
 
 from . import text_funcs
 from .text_funcs import click_text, doubleclick_text, rightclick_text, wait_text, waitwhile_text, find_text  # OCR
@@ -77,6 +79,7 @@ from .img_funcs import diagonal_point
 
 from .utils import waitwhile
 from .utils import waituntil
+from .utils import _is_cancelled
 from .utils import pastetext
 from .utils import copy_from
 from .utils import scrolldown
@@ -121,19 +124,17 @@ else:  # linux: real AT-SPI backend; macOS: importable, raises NotImplementedErr
 
 ALL_ACTIONS = MOUSE_ACTIONS + KEYBOARD_ACTIONS + WAIT_ACTIONS + APPS_ACTIONS + IMG_ACTIONS + CONTROL_ACTIONS + TEXT_ACTIONS
 
-def _wait_for_target(target: any, skip: bool = False):
-    """Wait for a target to be available"""
-    slept = 0
-    while not is_on_screen(target) and not skip:
-        sleep(0.1)
-        slept += 0.1
-        if int(slept) == 30:  # For production make it 300
-            stop = confirm("Next target was not found for 5 minutes.\
-                           Would you like to continue or stop?",
-                           "Continue?",
-                           ["Continue", "Stop"])
-            if stop == "Stop":
-                end()
+def _wait_for_target(target: any, skip: bool = False, confidence: float = 0.9,
+                     timeout: float = None, cancel=None) -> bool:
+    """Wait for an image target to be on screen.
+
+    Returns True when found, False when skip is set and it is not there (checked once, no waiting).
+    Raises AutoMonkeyTimeout after `timeout` seconds (default: wait forever) and
+    AutoMonkeyCancelled when `cancel` (threading.Event or callable) is set."""
+    if skip:
+        return is_on_screen(target, confidence)
+    waituntil(target, confidence=confidence, timeout=timeout, cancel=cancel)
+    return True
 
 
 def _prepare_step(raw_step: dict) -> dict:
@@ -187,12 +188,16 @@ def _prepare_step(raw_step: dict) -> dict:
         raise AutoMonkeyNoTarget(step["target"])
     return step
 
-def __run_1(step: dict):
+def __run_1(step: dict, cancel=None):
     step["target"] = _add_ext(step["target"])
-    _wait_for_target(step["target"], step["skip"])
+    if not _wait_for_target(step["target"], step["skip"], step["confidence"], step["timeout"], cancel):
+        return
 
-    bullseye = locateOnScreen(step["target"], confidence=step["confidence"])
-    bullseye = get_center(bullseye)
+    bullseye = get_center(step["target"], step["confidence"])
+    if bullseye is None:  # moved away between the wait and the click
+        if step["skip"]:
+            return
+        raise AutoMonkeyTimeout(f"{step['target']!r} disappeared from the screen before the click")
     bullseye = diagonal_point(bullseye, step["h_offset"], step["v_offset"])
     if step["offset"] not in ("", None):
         globals()["_offset_clicks"](bullseye, step["target"], step["offset"], step["action"])
@@ -225,17 +230,21 @@ def __run_text(step: dict):
         raise
 
 
-def __run_control(step: dict):
+def __run_control(step: dict, cancel=None):
+    kw = {"cancel": cancel} if cancel is not None and step["action"] == "wait_control" else {}
     if isinstance(step["target"], dict):
-        globals()[step["action"]](**step["target"])
+        globals()[step["action"]](**step["target"], **kw)
     elif isinstance(step["target"], (tuple, list)):
-        globals()[step["action"]](*step["target"])
+        globals()[step["action"]](*step["target"], **kw)
     else:
-        globals()[step["action"]](step["target"])
+        globals()[step["action"]](step["target"], **kw)
 
-def __run_2(step: dict):
+def __run_2(step: dict, cancel=None):
     if step["action"] in CONTROL_ACTIONS:
-        __run_control(step)
+        __run_control(step, cancel)
+    elif step["action"] in ("waituntil", "waitwhile"):
+        globals()[step["action"]](step["target"], confidence=step["confidence"],
+                                  timeout=step["timeout"], cancel=cancel)
     elif step["action"] in ("keys2", "msoffice_replace"):
         globals()[step["action"]](*step["target"])
     elif step["action"] == "paste":
@@ -280,7 +289,7 @@ def __debug_1(debug: bool, step: dict):
     if debug:
         print(step)
 
-def chain(*steps: dict, debug=False):
+def chain(*steps: dict, debug=False, cancel=None):
     """Chain together a series of automation steps
 
     Args:
@@ -297,6 +306,8 @@ def chain(*steps: dict, debug=False):
                 * h_offset - optional. Horizontal offset from the center of the target.
                 * offset - optional. Offset from the center of the target. Overrides v_offset and h_offset.
                 * monitor - optional. Monitor number to perform the action on. Defaults to 1.
+                * timeout - optional. Seconds to wait for an image target (and for waituntil / waitwhile)
+                  before AutoMonkeyTimeout is raised. Default: wait forever (see `cancel`).
                 * Text actions only (OCR, needs tesseract): timeout (seconds to wait for the text; click_text
                   10, wait_text 30), region (left, top, width, height) in screen pixels to search in,
                   lang (tesseract language, default "eng"), confidence (0-1, OCR word confidence),
@@ -310,6 +321,9 @@ def chain(*steps: dict, debug=False):
                 debug=True)
 
         debug (bool, optional): Debug variable, if True will print each step. Defaults to False.
+        cancel (threading.Event | callable, optional): lets another thread stop the chain. Checked
+        between steps and while waiting for an image (waits, image targets, waituntil, waitwhile,
+        wait_control); raises AutoMonkeyCancelled.
 
         Text actions (OCR): click_text, doubleclick_text, rightclick_text, wait_text, waitwhile_text and
         find_text take the text as target: dict(click_text="Save", timeout=5), dict(wait_text="Done",
@@ -337,6 +351,8 @@ def chain(*steps: dict, debug=False):
     """
     results = []
     for _ in steps:
+        if _is_cancelled(cancel):
+            raise AutoMonkeyCancelled("chain was cancelled")
         result = None
         step = _prepare_step(_)
         __debug_1(debug, step)
@@ -347,9 +363,9 @@ def chain(*steps: dict, debug=False):
         if step["action"] in TEXT_ACTIONS:
             result = __run_text(step)
         elif __run_1_cond(step):
-            __run_1(step)
+            __run_1(step, cancel)
         else:
-            __run_2(step)
+            __run_2(step, cancel)
 
         results.append(result)
         sleep(step["wait"])

@@ -1,4 +1,4 @@
-from time import sleep
+from time import sleep, monotonic
 
 from clipboard import copy as copy1
 from pyperclip import copy as copy2
@@ -14,6 +14,7 @@ from .mouse_funcs import scrollright
 from .key_funcs import hotkey as keys2  # keyboard-layout aware
 
 from .img_funcs import is_on_screen
+from .exceptions import AutoMonkeyCancelled, AutoMonkeyTimeout
 
 def copy(text: str):
     """Copy text to clipboard using two functions, falling back to the next one on
@@ -145,25 +146,51 @@ def scrollleft(clicks: int):
     scrollright(-clicks)
 
 
-def waitwhile(img: str):
+def _is_cancelled(cancel) -> bool:
+    """cancel is None, a threading.Event or a callable returning a truthy value."""
+    if cancel is None:
+        return False
+    if hasattr(cancel, "is_set"):
+        return cancel.is_set()
+    return bool(cancel())
+
+
+def _poll(img: str, want_present: bool, confidence: float, timeout, cancel):
+    end = None if timeout is None else monotonic() + timeout
+    while is_on_screen(img, confidence) != want_present:
+        if _is_cancelled(cancel):
+            raise AutoMonkeyCancelled(f"wait for {img!r} was cancelled")
+        if end is not None and monotonic() >= end:
+            verb = "appear on" if want_present else "disappear from"
+            raise AutoMonkeyTimeout(f"{img!r} did not {verb} the screen within {timeout:g} s")
+        sleep(0.1)
+    if _is_cancelled(cancel):
+        raise AutoMonkeyCancelled(f"wait for {img!r} was cancelled")
+
+
+def waitwhile(img: str, confidence: float = 0.9, timeout: float = None, cancel=None):
     """While an image is on screen wait
     For example a loading window.
 
     Args:
         img (str): image location path + name
+        confidence (float, optional): match confidence (0-1). Defaults to 0.9.
+        timeout (float, optional): seconds; raises AutoMonkeyTimeout. Default: wait forever.
+        cancel (threading.Event | callable, optional): when set / truthy the wait stops
+            with AutoMonkeyCancelled (to stop it from another thread).
     """
-
-    while is_on_screen(img):
-        sleep(0.1)
+    _poll(img, False, confidence, timeout, cancel)
 
 
-def waituntil(img: str):
+def waituntil(img: str, confidence: float = 0.9, timeout: float = None, cancel=None):
     """Wait until an image appears on screen
     For example wait for a software to start
 
     Args:
         img (str): image location path + name
+        confidence (float, optional): match confidence (0-1). Defaults to 0.9.
+        timeout (float, optional): seconds; raises AutoMonkeyTimeout. Default: wait forever.
+        cancel (threading.Event | callable, optional): when set / truthy the wait stops
+            with AutoMonkeyCancelled (to stop it from another thread).
     """
-
-    while not is_on_screen(img):
-        sleep(0.1)
+    _poll(img, True, confidence, timeout, cancel)

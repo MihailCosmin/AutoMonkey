@@ -7,6 +7,12 @@ from pyautogui import center
 from pyautogui import locateOnScreen
 
 from pyscreeze import Box
+from pyscreeze import ImageNotFoundException
+try:
+    from pyautogui import ImageNotFoundException as PyAutoGUIImageNotFoundException
+except ImportError:  # older pyautogui: no such name, never raised
+    class PyAutoGUIImageNotFoundException(Exception):
+        pass
 from pytesseract import image_to_string
 
 from clipboard import copy as copy1
@@ -52,24 +58,28 @@ def _add_ext(filename: str) -> str:
     return filename
 
 
-def is_on_screen(what: str) -> bool:
+def _locate(what: str, confidence: float = 0.9):
+    """locateOnScreen that returns None when the image is absent.
+    pyscreeze >= 1.0 raises ImageNotFoundException instead of returning None."""
+    try:
+        return locateOnScreen(what, confidence=confidence)
+    except (ImageNotFoundException, PyAutoGUIImageNotFoundException):
+        return None
+
+
+def is_on_screen(what: str, confidence: float = 0.9) -> bool:
     """Checks whether an image is found on screen
     Args:
         what (str): image to locate on screen
+        confidence (float, optional): match confidence (0-1). Defaults to 0.9.
     Returns:
         bool: Returns True if image is found and False if not.
     """
 
-    found = False
-    what = _add_ext(what)
-
-    if locateOnScreen(what, confidence=0.9) is not None:
-        found = True
-
-    return found
+    return _locate(_add_ext(what), confidence) is not None
 
 
-def get_center(image: str) -> tuple:
+def get_center(image: str, confidence: float = 0.9) -> tuple:
     """Find the center of an image on screen
     Args:
         image ([str]): image to be located
@@ -81,7 +91,7 @@ def get_center(image: str) -> tuple:
 
     try:
         if not isinstance(image, Box):
-            return center(locateOnScreen(image, confidence=0.9))
+            return center(_locate(image, confidence))
         return center(image)
     except TypeError:
         return None

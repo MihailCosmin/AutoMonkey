@@ -995,7 +995,7 @@ def uncheck_control(window, control, backend: str = "atspi", timeout: float = 10
 
 
 def wait_control(window, control=None, state: str = "exists visible",
-                 backend: str = "atspi", timeout: float = 10):
+                 backend: str = "atspi", timeout: float = 10, cancel=None):
     """Wait until a control reaches a state.
 
     Args:
@@ -1005,10 +1005,15 @@ def wait_control(window, control=None, state: str = "exists visible",
             Defaults to "exists visible".
         backend (str, optional): "atspi". Defaults to "atspi".
         timeout (float, optional): seconds to wait. Defaults to 10.
+        cancel (threading.Event | callable, optional): when set, the wait stops with
+            AutoMonkeyCancelled.
 
     Raises:
         TimeoutError: if the state is not reached in time.
+        AutoMonkeyCancelled: if cancel was set.
     """
+    from .utils import _is_cancelled
+    from .exceptions import AutoMonkeyCancelled
     Atspi = _prepare(backend)
     words = state.split()
     if "ready" in words:
@@ -1017,6 +1022,8 @@ def wait_control(window, control=None, state: str = "exists visible",
     deadline = time.monotonic() + timeout
     last_err = None
     while True:
+        if _is_cancelled(cancel):
+            raise AutoMonkeyCancelled("wait_control was cancelled")
         try:
             ctrl = get_control(window, control, backend, 0)
         except LookupError as err:

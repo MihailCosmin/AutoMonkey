@@ -300,7 +300,7 @@ def uncheck_control(window, control, backend: str = "uia", timeout: float = 10):
 
 
 def wait_control(window, control=None, state: str = "exists visible",
-                 backend: str = "uia", timeout: float = 10):
+                 backend: str = "uia", timeout: float = 10, cancel=None):
     """Wait until a control reaches a state.
 
     Args:
@@ -310,11 +310,30 @@ def wait_control(window, control=None, state: str = "exists visible",
             Defaults to "exists visible".
         backend (str, optional): "uia" or "win32". Defaults to "uia".
         timeout (float, optional): seconds to wait. Defaults to 10.
+        cancel (threading.Event | callable, optional): when set, the wait stops with
+            AutoMonkeyCancelled (polled every 0.5 s).
 
     Raises:
         pywinauto.timings.TimeoutError: if the state is not reached in time.
+        AutoMonkeyCancelled: if cancel was set.
     """
-    return _control_spec(get_window(window, backend, timeout), control).wait(state, timeout=timeout)
+    if cancel is None:
+        return _control_spec(get_window(window, backend, timeout), control).wait(state, timeout=timeout)
+    import time as _time
+    from .utils import _is_cancelled
+    from .exceptions import AutoMonkeyCancelled
+    pywinauto = _pywinauto()
+    end = _time.monotonic() + timeout
+    while True:
+        if _is_cancelled(cancel):
+            raise AutoMonkeyCancelled("wait_control was cancelled")
+        left = end - _time.monotonic()
+        try:
+            return _control_spec(get_window(window, backend, max(0.1, min(0.5, left))), control).wait(
+                state, timeout=max(0.1, min(0.5, left)))
+        except (pywinauto.timings.TimeoutError, pywinauto.findwindows.ElementNotFoundError):
+            if left <= 0.5:
+                raise
 
 
 def control_exists(window, control=None, backend: str = "uia", timeout: float = 0) -> bool:

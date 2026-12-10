@@ -23,3 +23,17 @@ class AutoMonkeyTextNotFound(Exception):
     """
     def __init__(self, message):
         super().__init__(message)
+
+
+class AutoMonkeyTimeout(TimeoutError):
+    """
+    An image wait (waituntil, waitwhile, or the wait for an image target in chain) or a
+    control wait did not finish within its timeout.
+    """
+
+
+class AutoMonkeyCancelled(Exception):
+    """
+    A wait was cancelled by the caller through its `cancel` threading.Event (or callable),
+    for example when a GUI user presses Stop.
+    """
