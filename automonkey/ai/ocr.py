@@ -93,16 +93,22 @@ def _pytesseract():
     return pytesseract
 
 
-def _prepare(img: Image.Image) -> tuple[Image.Image, int]:
+def _is_dark(gray: Image.Image) -> bool:
+    small = gray.resize((64, 64))
+    # Pillow 12 deprecates getdata() (removed in Pillow 14); get_flattened_data() replaces it.
+    pixels = small.get_flattened_data() if hasattr(small, "get_flattened_data") else small.getdata()
+    return sum(pixels) / 4096 < 110
+
+
+def _prepare(img: Image.Image, invert: bool | None = None) -> tuple[Image.Image, int]:
     """Grayscale, inverted for dark themes, and enlarged 2x when the screen is not huge:
     tesseract is tuned for ~300 dpi print and misses most 9-12 px UI labels (ribbon
     captions, status bars) at their real size. Returns (image, enlargement factor)."""
     gray = ImageOps.grayscale(img)
-    # Light-on-dark UIs (dark themes) OCR much better when inverted.
-    # Pillow 12 deprecates getdata() (removed in Pillow 14); get_flattened_data() replaces it.
-    small = gray.resize((64, 64))
-    pixels = small.get_flattened_data() if hasattr(small, "get_flattened_data") else small.getdata()
-    if sum(pixels) / 4096 < 110:
+    # Light-on-dark UIs (dark themes) OCR much better when inverted. `invert` forces it (True) or
+    # forbids it (False); None decides from the picture's average brightness, which is wrong for a
+    # light window on a dark desktop: find_text then tries the other way when it finds nothing.
+    if _is_dark(gray) if invert is None else invert:
         gray = ImageOps.invert(gray)
     factor = 2 if max(gray.size) <= 2600 else 1
     if factor > 1:
@@ -110,9 +116,9 @@ def _prepare(img: Image.Image) -> tuple[Image.Image, int]:
     return gray, factor
 
 
-def _words(img: Image.Image, lang: str, min_conf: float = 30):
+def _words(img: Image.Image, lang: str, min_conf: float = 30, invert: bool | None = None):
     pytesseract = _pytesseract()
-    gray, f = _prepare(img)
+    gray, f = _prepare(img, invert)
     data = pytesseract.image_to_data(gray, lang=lang, output_type=pytesseract.Output.DICT)
     for i, text in enumerate(data["text"]):
         if text.strip() and float(data["conf"][i]) > min_conf:
@@ -141,7 +147,7 @@ def _match(words: list[dict], q: list[str]) -> list[dict]:
     return out
 
 
-def _refine(img: Image.Image, words: list[dict], q: list[str], lang: str) -> list[dict]:
+def _refine(img: Image.Image, words: list[dict], q: list[str], lang: str, invert: bool | None = None) -> list[dict]:
     """Second chance for phrases a full-screen pass breaks up (a lone digit or symbol in
     "Count: 2" is often dropped): re-read, enlarged 3x as a single text line, the strip
     that starts at each word matching the first query word."""
@@ -156,7 +162,7 @@ def _refine(img: Image.Image, words: list[dict], q: list[str], lang: str) -> lis
                min(img.width, w["x"] + width), min(img.height, w["y"] + w["h"] * 3 // 2))
         if box[2] <= box[0] or box[3] <= box[1]:
             continue
-        gray, _f = _prepare(img.crop(box))
+        gray, _f = _prepare(img.crop(box), invert)
         gray = gray.resize((gray.width * 3 // 2, gray.height * 3 // 2), Image.LANCZOS)  # 2x * 1.5 = 3x
         text = _norm(pytesseract.image_to_string(gray, lang=lang, config="--psm 7"))
         if " ".join(q) in text:
@@ -186,8 +192,13 @@ def find_text(query: str, lang: str = "eng", region: tuple[int, int, int, int] |
     q = _norm(query).split()
     if not q:
         return []
-    words = list(_words(img, lang, min_conf))
-    found = _match(words, q) or _refine(img, words, q, lang)
+    found = []
+    auto = _is_dark(ImageOps.grayscale(img))
+    for invert in (auto, not auto):  # the other polarity when nothing matched: dark text on a light window on a dark desktop
+        words = list(_words(img, lang, min_conf, invert))
+        found = _match(words, q) or _refine(img, words, q, lang, invert)
+        if found:
+            break
     hits = []
     for f in found:
         (ix0, iy0), (ix1, iy1) = v.capture_to_image(ox + f["x0"], oy + f["y0"]), v.capture_to_image(ox + f["x1"], oy + f["y1"])

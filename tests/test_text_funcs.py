@@ -1,6 +1,7 @@
 """OCR chain actions (click_text, wait_text, find_text, ...) with a fake OCR: no real
 screen, mouse or tesseract is used."""
 import pytest
+from PIL import Image
 
 pytest.importorskip("pyautogui")
 
@@ -108,3 +109,26 @@ def test_tesseract_missing_message(monkeypatch):
     monkeypatch.delenv("TESSERACT_CMD", raising=False)
     with pytest.raises(RuntimeError, match="OCR needs tesseract"):
         text_funcs.find_text("x")
+
+
+def test_find_text_tries_the_other_polarity_when_nothing_matches(monkeypatch):
+    """A light window on a dark desktop: the average brightness says "invert", the window's dark text needs it not."""
+    tried = []
+
+    def words(img, lang, min_conf=30, invert=None):
+        tried.append(invert)
+        if invert:
+            return []
+        return [dict(text="Save", x=4, y=6, w=20, h=8, line=(1, 1, 1))]
+
+    monkeypatch.setattr(ocr, "_words", words)
+    monkeypatch.setattr(ocr, "_require", lambda: None)
+    monkeypatch.setattr(ocr, "grab", lambda: Image.new("RGB", (100, 50), (10, 10, 10)))  # a dark screen: auto = invert
+    monkeypatch.setattr(screen, "view", lambda: screen.View((100, 50), max_side=100, origin=(0, 0), input_size=(100, 50)))
+    monkeypatch.setattr(ocr, "view", screen.view)
+    hits = ocr.find_text("Save")
+    assert tried == [True, False] and hits[0]["x"] == 4
+    tried.clear()
+    monkeypatch.setattr(ocr, "grab", lambda: Image.new("RGB", (100, 50), (240, 240, 240)))
+    ocr.find_text("Save")
+    assert tried == [False]  # found at once: no second pass

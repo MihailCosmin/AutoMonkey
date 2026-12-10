@@ -11,6 +11,8 @@ Unreleased
   like the image actions, on Windows and Linux X11 without the MCP server. ``chain`` now returns one
   result per step; new ``AutoMonkeyTextNotFound``; ``ai.ocr.find_text`` takes ``min_conf``.
   Tesseract stays optional (the install hint is unchanged). Needed by CyberMonkey text targets.
+* ``ai.ocr.find_text`` looks again with the other light/dark polarity when nothing matched: the whole-screen
+  brightness decides whether to invert, which was wrong for a light window on a dark desktop.
 * Keys reach remote desktops (Windows). With the RDP client (mstsc, msrdc) in front,
   ``key``, ``hotkey``, ``keydown`` and ``keyup`` (and ``press``/``hotkey``/``key_down``/
   ``key_up`` in ``key_funcs``) send scan codes only and leave PowerToys remaps alone; text
