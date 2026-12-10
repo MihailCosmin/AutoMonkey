@@ -64,6 +64,16 @@ APPS_ACTIONS = (
     "msoffice_replace",
 )
 
+# OCR based actions (need tesseract, see automonkey/ai/ocr.py). Target: the text to find.
+TEXT_ACTIONS = (
+    "click_text",
+    "doubleclick_text",
+    "rightclick_text",
+    "wait_text",
+    "waitwhile_text",
+    "find_text",
+)
+
 IMG_ACTIONS = (
     "count_img",
     "get_text_from_region",

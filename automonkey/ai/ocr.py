@@ -110,12 +110,12 @@ def _prepare(img: Image.Image) -> tuple[Image.Image, int]:
     return gray, factor
 
 
-def _words(img: Image.Image, lang: str):
+def _words(img: Image.Image, lang: str, min_conf: float = 30):
     pytesseract = _pytesseract()
     gray, f = _prepare(img)
     data = pytesseract.image_to_data(gray, lang=lang, output_type=pytesseract.Output.DICT)
     for i, text in enumerate(data["text"]):
-        if text.strip() and float(data["conf"][i]) > 30:
+        if text.strip() and float(data["conf"][i]) > min_conf:
             yield dict(text=text, x=data["left"][i] // f, y=data["top"][i] // f, w=data["width"][i] // f,
                        h=data["height"][i] // f,
                        line=(data["block_num"][i], data["par_num"][i], data["line_num"][i]))
@@ -165,10 +165,12 @@ def _refine(img: Image.Image, words: list[dict], q: list[str], lang: str) -> lis
     return out
 
 
-def find_text(query: str, lang: str = "eng", region: tuple[int, int, int, int] | None = None) -> list[dict]:
+def find_text(query: str, lang: str = "eng", region: tuple[int, int, int, int] | None = None,
+              min_conf: float = 30) -> list[dict]:
     """Every occurrence of `query` (case-insensitive, may span several words) on screen,
     or inside `region` = (x, y, w, h) in image coordinates (e.g. the active window: text
     in other windows, such as a terminal showing the test script, can't match then).
+    `min_conf` (0-100) drops words tesseract is less sure about.
     Returns boxes in image coordinates with a click point (cx, cy), best match first."""
     _require()
     v = view()
@@ -184,7 +186,7 @@ def find_text(query: str, lang: str = "eng", region: tuple[int, int, int, int] |
     q = _norm(query).split()
     if not q:
         return []
-    words = list(_words(img, lang))
+    words = list(_words(img, lang, min_conf))
     found = _match(words, q) or _refine(img, words, q, lang)
     hits = []
     for f in found:

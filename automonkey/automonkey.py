@@ -35,11 +35,16 @@ from .constants import WAIT_ACTIONS
 from .constants import KEYBOARD_ACTIONS
 from .constants import APPS_ACTIONS
 from .constants import IMG_ACTIONS
+from .constants import TEXT_ACTIONS
 from .constants import CONTROL_ACTIONS
 from .constants import COMMON_APPS
 
 from .exceptions import AutoMonkeyNoAction
 from .exceptions import AutoMonkeyNoTarget
+from .exceptions import AutoMonkeyTextNotFound
+
+from . import text_funcs
+from .text_funcs import click_text, doubleclick_text, rightclick_text, wait_text, waitwhile_text, find_text  # OCR
 
 from .mouse_tracker import track_mouse
 from .mouse_tracker import PositionTracker
@@ -114,7 +119,7 @@ else:  # linux: real AT-SPI backend; macOS: importable, raises NotImplementedErr
     from .atspi_funcs import list_controls
 
 
-ALL_ACTIONS = MOUSE_ACTIONS + KEYBOARD_ACTIONS + WAIT_ACTIONS + APPS_ACTIONS + IMG_ACTIONS + CONTROL_ACTIONS
+ALL_ACTIONS = MOUSE_ACTIONS + KEYBOARD_ACTIONS + WAIT_ACTIONS + APPS_ACTIONS + IMG_ACTIONS + CONTROL_ACTIONS + TEXT_ACTIONS
 
 def _wait_for_target(target: any, skip: bool = False):
     """Wait for a target to be available"""
@@ -154,6 +159,10 @@ def _prepare_step(raw_step: dict) -> dict:
         h_offset=0,
         offset=None,
         monitor=1,
+        timeout=None,
+        region=None,
+        lang="eng",
+        given=set(),
     )
 
     for arg_pair in raw_step.items():
@@ -166,6 +175,10 @@ def _prepare_step(raw_step: dict) -> dict:
         step["h_offset"] = int(arg_pair[1]) if arg_pair[0] == 'h_offset' else step["h_offset"]
         step["offset"] = str(arg_pair[1]) if arg_pair[0] == 'offset' else step["offset"]
         step["monitor"] = arg_pair[1] if arg_pair[0] == 'monitor' else step["monitor"]
+        step["timeout"] = float(arg_pair[1]) if arg_pair[0] == 'timeout' else step["timeout"]
+        step["region"] = tuple(int(v) for v in arg_pair[1]) if arg_pair[0] == 'region' else step["region"]
+        step["lang"] = str(arg_pair[1]) if arg_pair[0] == 'lang' else step["lang"]
+        step["given"].add(arg_pair[0])
 
     if step["action"] not in ALL_ACTIONS:
         raise AutoMonkeyNoAction(step["action"])
@@ -185,6 +198,32 @@ def __run_1(step: dict):
         globals()["_offset_clicks"](bullseye, step["target"], step["offset"], step["action"])
     else:
         globals()[step["action"]](bullseye)
+
+def __run_text(step: dict):
+    """click_text, wait_text, ... : the target is the text. confidence (0-1) is the OCR word
+    confidence and only used when given (default: tesseract's own 0.30 cut-off); monitor is
+    1-based like for the other actions and only used when given."""
+    kw = dict(region=step["region"], lang=step["lang"],
+              confidence=step["confidence"] if "confidence" in step["given"] else None,
+              monitor=int(step["monitor"]) - 1 if "monitor" in step["given"] else None)
+    action, text = step["action"], str(step["target"])
+    try:
+        if action in ("click_text", "doubleclick_text", "rightclick_text"):
+            timeout = text_funcs.DEFAULT_TIMEOUT if step["timeout"] is None else step["timeout"]
+            return globals()[action](text, timeout=timeout, h_offset=step["h_offset"],
+                                     v_offset=step["v_offset"], offset=step["offset"], **kw)
+        if action == "find_text":
+            hits = text_funcs.find_text(text, timeout=step["timeout"] or 0, **kw)
+            if not hits:
+                raise AutoMonkeyTextNotFound(f"text {text!r} not found on screen")
+            return hits
+        timeout = 30.0 if step["timeout"] is None else step["timeout"]
+        return globals()[action](text, timeout=timeout, **kw)
+    except AutoMonkeyTextNotFound:
+        if step["skip"]:
+            return None
+        raise
+
 
 def __run_control(step: dict):
     if isinstance(step["target"], dict):
@@ -258,6 +297,10 @@ def chain(*steps: dict, debug=False):
                 * h_offset - optional. Horizontal offset from the center of the target.
                 * offset - optional. Offset from the center of the target. Overrides v_offset and h_offset.
                 * monitor - optional. Monitor number to perform the action on. Defaults to 1.
+                * Text actions only (OCR, needs tesseract): timeout (seconds to wait for the text; click_text
+                  10, wait_text 30), region (left, top, width, height) in screen pixels to search in,
+                  lang (tesseract language, default "eng"), confidence (0-1, OCR word confidence),
+                  offset/h_offset/v_offset like image actions (the offset is a box width/height from the text).
 
         Example of steps:
             chain(
@@ -267,6 +310,12 @@ def chain(*steps: dict, debug=False):
                 debug=True)
 
         debug (bool, optional): Debug variable, if True will print each step. Defaults to False.
+
+        Text actions (OCR): click_text, doubleclick_text, rightclick_text, wait_text, waitwhile_text and
+        find_text take the text as target: dict(click_text="Save", timeout=5), dict(wait_text="Done",
+        region=(0, 0, 800, 600)). find_text returns the matches (dicts with x, y, w, h, cx, cy) and chain
+        returns one result per step (None for steps without a result). A text that is not found raises
+        AutoMonkeyTextNotFound unless skip=True.
 
         Notes:
         1. To use the scroll functions you have to select the scrollable area first.
@@ -286,16 +335,22 @@ def chain(*steps: dict, debug=False):
                dict(type_in_control=dict(window="Notepad", control={"control_type": "Document"}, text="hi")),
 
     """
+    results = []
     for _ in steps:
+        result = None
         step = _prepare_step(_)
         __debug_1(debug, step)
 
         step = __target_1(step)
         step = __target_2(step)
 
-        if __run_1_cond(step):
+        if step["action"] in TEXT_ACTIONS:
+            result = __run_text(step)
+        elif __run_1_cond(step):
             __run_1(step)
         else:
             __run_2(step)
 
+        results.append(result)
         sleep(step["wait"])
+    return results

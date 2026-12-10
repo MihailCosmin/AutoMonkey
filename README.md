@@ -315,6 +315,28 @@ or
         )
     ```
 
+    5.3. Text on screen (OCR): click_text, doubleclick_text, rightclick_text, wait_text, waitwhile_text, find_text
+
+    Find a label by reading the screen, for places with no image to match and no accessibility
+    tree (remote desktops, canvas apps). Needs the optional `tesseract` program (Windows:
+    `winget install UB-Mannheim.TesseractOCR`; Linux: `sudo apt install tesseract-ocr`); without it
+    the step stops with a message that names the command. The target is the text (case-insensitive,
+    may be several words). Options: `timeout` (seconds; click_text 10, wait_text 30), `region`
+    (left, top, width, height in screen pixels), `monitor` (1-based), `lang` (tesseract language),
+    `confidence` (0-1, OCR word confidence), `skip`, and `offset` / `h_offset` / `v_offset` like image actions.
+    A text that is not found raises `AutoMonkeyTextNotFound` (not with `skip=True`).
+    `find_text` returns the matches (dicts with `text`, `x`, `y`, `w`, `h`, `cx`, `cy`), and `chain`
+    returns one result per step. The same functions can be called directly (`from automonkey import click_text`).
+
+    ```python
+        chain(
+            dict(click_text="Save as", timeout=5, region=(0, 0, 800, 600)),
+            dict(wait_text="Saved", timeout=20),
+            dict(click_text="Name:", offset="right"),   # click the field next to its label
+            dict(waitwhile_text="Loading"),
+        )
+    ```
+
 6. Control actions (Windows: <a href="https://github.com/pywinauto/pywinauto">pywinauto</a>; Linux: AT-SPI; macOS: not implemented yet)
 
     These find buttons, text boxes and menus through the OS accessibility tree instead of
