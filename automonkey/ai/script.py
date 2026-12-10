@@ -63,7 +63,7 @@ import time
 
 import pyautogui
 
-from . import capture, inject, ocr, screen, texttree, windows
+from . import capture, inject, ocr, probe, screen, texttree, windows
 from ..key_funcs import hotkey, key_down, key_up, press, write
 
 pyautogui.PAUSE = 0.03  # default 0.1s per call adds up quickly
@@ -86,9 +86,29 @@ class _State:
         self.recording_started_here = False
         self.track_input = False
         self.before_input = None
+        self.hit: dict | None = None  # what the running step hit (probe.py), for save_sequence
 
 
 _state = _State()
+
+# One record per step of the last run(): {"n", "line", "ok", "result", "secs"[, "finally"][, "hit"]}.
+# act() writes them into the session log; save_sequence turns them into a CyberMonkey file.
+step_records: list[dict] = []
+
+
+def _probe_click(x: int, y: int, name: str = "click"):
+    """Remember what a click at the screen point (x, y) is about to hit (before it clicks)."""
+    try:
+        _state.hit = probe.point(x, y, name)
+    except Exception:
+        _state.hit = {"point": [int(x), int(y)]}
+
+
+def _probe_window(w: dict):
+    try:
+        _state.hit = {"window": {"title": w.get("title", ""), "rect": [w["x"], w["y"], w["x"] + w["w"], w["y"] + w["h"]]}}
+    except Exception:
+        _state.hit = {"window": {"title": (w or {}).get("title", "")}}
 
 
 def split_script(script: str) -> list[str]:
@@ -179,8 +199,23 @@ def _click_text(rest: str):
     if not hits:
         raise StepError(f"text {text!r} not found {where}")
     h = hits[0]
-    inject.click(*screen.view().to_input(h["cx"], h["cy"]))
+    xy = screen.view().to_input(h["cx"], h["cy"])
+    _probe_click(*xy, name=text)
+    _state.hit["text"] = text
+    inject.click(*xy)
     return f"clicked {h['text']!r} at {h['cx']},{h['cy']}" + (f" ({len(hits)} matches)" if len(hits) > 1 else "")
+
+
+def _probe_control(p: dict, win, name: str):
+    """Remember the control a click_control / expect_control found, and its window's title."""
+    try:
+        title = windows.find_window(win)["title"]
+    except Exception:
+        title = ""
+    try:
+        _state.hit = probe.control(p, title, name)
+    except Exception:
+        _state.hit = {"window": {"title": title}}
 
 
 def _focus_text() -> str:
@@ -294,10 +329,13 @@ def _run_step(line: str) -> str:
         x, y = _xy(args)
         button = args[2] if len(args) > 2 else "left"
         clicks = int(args[3]) if len(args) > 3 else 1
+        _probe_click(x, y)
         inject.click(x, y, button=button, clicks=clicks)
     elif cmd == "dclick":
+        _probe_click(*_xy(args))
         inject.click(*_xy(args), clicks=2)
     elif cmd == "rclick":
+        _probe_click(*_xy(args))
         inject.click(*_xy(args), button="right")
     elif cmd == "mclick":
         inject.click(*_xy(args), button="middle")
@@ -320,6 +358,8 @@ def _run_step(line: str) -> str:
         if not args:
             raise StepError(f"{cmd} needs N")
         xy = _xy(args, 1) if len(args) >= 3 else (None, None)
+        if xy[0] is not None:
+            _probe_click(*xy, name="scroll")
         inject.scroll(int(args[0]), *xy, horizontal=cmd == "hscroll")
     elif cmd == "type":
         write(rest)
@@ -360,6 +400,7 @@ def _run_step(line: str) -> str:
         w = windows.launch(rest)
         reused = w.get("reused")
         w = windows.focus(w["id"])
+        _probe_window(w)
         screen.wait_stable(timeout=20)
         if reused:
             # Stop before the next step can type into the user's own documents.
@@ -370,16 +411,20 @@ def _run_step(line: str) -> str:
         return f"window {w['id']} {w['title']!r}"
     elif cmd == "focus":
         w = windows.focus(rest)
+        _probe_window(w)
         return f"focused {w['title']!r}"
     elif cmd == "maximize":
         w = windows.maximize(rest or None)
+        _probe_window(w)
         screen.wait_stable(stable_for=0.5, timeout=5)
         return f"maximized {w['title']!r}"
     elif cmd == "close":
         w = windows.close(rest)
+        _probe_window(w)
         return f"closed {w['title']!r}"
     elif cmd == "kill":
         w = windows.kill(rest)
+        _probe_window(w)
         return f"ended the process of {w['title']!r} ({w['wm_class'] or 'pid ' + str(w.get('pid'))})"
     elif cmd == "monitor":
         index = int(args[0]) if args else 0
@@ -400,7 +445,10 @@ def _run_step(line: str) -> str:
         if not box:
             raise StepError(f"image {rest!r} not found on screen")
         cx, cy = screen.view().capture_to_image(box.left + box.width / 2, box.top + box.height / 2)
-        inject.click(*screen.view().to_input(cx, cy))
+        xy = screen.view().to_input(cx, cy)
+        _probe_click(*xy, name="image")
+        _state.hit["source_image"] = os.path.abspath(os.path.expanduser(rest.strip().strip('"')))
+        inject.click(*xy)
         return f"clicked image at {cx},{cy}"
     elif cmd == "click_control":
         from . import controls
@@ -409,6 +457,7 @@ def _run_step(line: str) -> str:
         if not p["rect"]:
             raise StepError(f"control {name!r} has no on-screen box (hidden, collapsed or scrolled away)")
         x, y, w, h = p["rect"]
+        _probe_control(p, win, name)
         inject.click(*screen.view().to_input(x + w / 2, y + h / 2))
         return f"clicked {controls.describe(p)}" + ("" if p["enabled"] else " (it is DISABLED)")
     elif cmd == "drag_control":
@@ -476,6 +525,7 @@ def _run_step(line: str) -> str:
             w = windows.find_window(rest)
         except LookupError as e:
             raise StepError(str(e))
+        _probe_window(w)
         return f"window {w['title']!r} exists"
     elif cmd == "expect_no_window":
         try:
@@ -500,6 +550,7 @@ def _run_step(line: str) -> str:
             p = controls.find(win, name)
         except LookupError as e:
             raise StepError(str(e))
+        _probe_control(p, win, name)
         return f"found {controls.describe(p)}"
     elif cmd == "expect_change":
         if _state.before_input is None:
@@ -545,6 +596,16 @@ def _cleanup():
 failure_image = None
 
 
+def _remember(n: int, line: str, ok: bool, result: str, secs: float, final: bool = False):
+    rec = {"n": n, "line": line, "ok": ok, "result": str(result), "secs": round(secs, 2)}
+    if final:
+        rec["finally"] = True
+    if _state.hit:
+        rec["hit"] = _state.hit
+    step_records.append(rec)
+    _state.hit = None
+
+
 def run(script: str, settle: bool = True) -> tuple[list[str], bool]:
     """Run every step, stopping at the first failure. Returns (log, success).
     Steps after a line `finally:` always run, also after a failure (close the app under
@@ -558,18 +619,23 @@ def run(script: str, settle: bool = True) -> tuple[list[str], bool]:
     _state.track_input = any(s.split()[0].lower() == "expect_change" for s in steps)
     _state.before_input = None
     failure_image = None
+    step_records.clear()
     ok = True
     try:
         for n, line in enumerate(main, 1):
             t0 = time.monotonic()
+            _state.hit = None
             try:
                 result = run_step(line)
                 log.append(f"{n}. {line} -> {result} ({time.monotonic() - t0:.1f}s)")
+                _remember(n, line, True, result, time.monotonic() - t0)
             except pyautogui.FailSafeException:
                 log.append(f"{n}. {line} -> ABORTED: mouse in a screen corner (fail-safe)")
+                _remember(n, line, False, "ABORTED (fail-safe)", time.monotonic() - t0)
                 return log, False  # the user wants control back: skip `finally:` too
             except Exception as e:  # report and stop; the AI decides what to do next
                 log.append(f"{n}. {line} -> FAILED: {e}")
+                _remember(n, line, False, f"FAILED: {e}", time.monotonic() - t0)
                 if n < len(main):
                     log.append(f"   skipped {len(main) - n} remaining step(s)")
                 ok = False
@@ -583,10 +649,15 @@ def run(script: str, settle: bool = True) -> tuple[list[str], bool]:
     if final:
         log.append("finally:")
         for n, line in enumerate(final, len(main) + 1):
+            t0 = time.monotonic()
+            _state.hit = None
             try:
-                log.append(f"{n}. {line} -> {run_step(line)}")
+                result = run_step(line)
+                log.append(f"{n}. {line} -> {result}")
+                _remember(n, line, True, result, time.monotonic() - t0, final=True)
             except Exception as e:
                 log.append(f"{n}. {line} -> failed (ignored in finally): {e}")
+                _remember(n, line, False, f"failed: {e}", time.monotonic() - t0, final=True)
         _cleanup()
     if _state.recording_started_here and capture.recording():
         try:

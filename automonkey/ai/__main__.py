@@ -8,6 +8,8 @@
     python -m automonkey.ai read [X Y W H]
     python -m automonkey.ai controls "Notepad" [--all] [--depth N]
     python -m automonkey.ai history [N]
+    python -m automonkey.ai save-sequence flow.json [--last N] [--since 14:05] [--include-failed] [--overwrite]
+                                                     (CyberMonkey sequence from what `do`/act ran)
     python -m automonkey.ai replay tests/ui/*.amk      (exit code 1 if any script fails)
     python -m automonkey.ai replay a.amk --var OUT=docs/shots --json report.json --no-failure-shot
     python -m automonkey.ai capture shot.png --window "My App" [--pad 8]      (native-resolution PNG)
@@ -65,6 +67,12 @@ def main(argv=None):
     c.add_argument("--depth", type=int, default=None)
     h = sub.add_parser("history", help="scripts run today, as .amk text")
     h.add_argument("n", type=int, nargs="?", default=20)
+    sq = sub.add_parser("save-sequence", help="write what act ran as a CyberMonkey sequence (.json)")
+    sq.add_argument("file")
+    sq.add_argument("--last", type=int, default=None, metavar="N", help="only the last N act calls")
+    sq.add_argument("--since", default=None, help="HH:MM[:SS] today, or YYYY-MM-DD[THH:MM[:SS]]")
+    sq.add_argument("--include-failed", action="store_true", help="keep the steps of failed act calls")
+    sq.add_argument("--overwrite", action="store_true", help="replace an existing file")
     rp = sub.add_parser("replay", help="run saved .amk regression scripts (exit 0 pass, 1 failed, 2 error)")
     rp.add_argument("files", nargs="+")
     rp.add_argument("--var", action="append", default=[], metavar="NAME=VALUE",
@@ -129,6 +137,14 @@ def main(argv=None):
         print(controls.tree(a.window, depth=a.depth, interactive_only=not a.all))
     elif a.cmd == "history":
         print(history(a.n))
+    elif a.cmd == "save-sequence":
+        from . import sequence
+        try:
+            print(sequence.save(a.file, last_n=a.last, since=a.since, include_failed=a.include_failed,
+                                overwrite=a.overwrite))
+        except (ValueError, OSError) as e:
+            print(f"not saved: {e}", file=sys.stderr)
+            return 2
     elif a.cmd == "replay":
         return _replay_files(a)
     elif a.cmd in ("capture", "bounds", "record", "resize"):

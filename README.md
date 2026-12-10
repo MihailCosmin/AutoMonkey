@@ -510,6 +510,7 @@ The MCP server in `automonkey/ai/mcp_server.py` gives Claude these tools:
 - `controls`: list a window's controls with their click points (Windows, UI Automation).
 - `find_text` (active window) and `read_text` (screen or region): first the Text interface of the window's text controls (AT-SPI on Linux, UI Automation TextPattern on Windows, `automonkey/ai/texttree.py`), OCR when no control has the text. `wait_text`, `click_text` and `expect_text` do the same.
 - `history`: the scripts Claude ran today; `replay`: run a saved `.amk` script.
+- `save_sequence`: write what `act` ran as a CyberMonkey sequence (see below).
 
 ## The visual-testing skill
 
@@ -558,6 +559,50 @@ kill My App
 Run them with `python -m automonkey.ai replay tests/ui/*.amk tests/ui/bugs/*.amk`. The exit
 code is 1 if any script fails, and a `<name>.failure.png` screenshot is saved next to a
 failing script.
+
+## Sequences for CyberMonkey (`save_sequence`)
+
+Once Claude has worked out a workflow with `act`, `save_sequence(path, last_n=None, since=None)`
+(CLI: `python -m automonkey.ai save-sequence flow.json [--last N] [--since 14:05]`) writes it as
+a CyberMonkey sequence (format `cybermonkey`, version 1; version 3 when a step uses `${NAME}`).
+CyberMonkey opens it (File > Open); a person reviews it there and replays it with automonkey
+`chain()` only, with no model calls.
+
+While `act` runs a click (`click`, `dclick`, `rclick`, `click_text`, `click_image`,
+`click_control`), it records in screen pixels what the click is about to hit
+(`automonkey/ai/probe.py`, about 80 ms per click): the top-level window, the named control under
+the point (UI Automation on Windows, AT-SPI on Linux; an unnamed element's interactive parent)
+and a crop of the full-resolution screen (the control's box when it is at most 240 x 80 pixels
+at 100 %, else 60 x 30 around the point). Every session line
+(`~/.cache/automonkey/sessions/<date>.jsonl`) now also carries `view` (`origin`, `image`,
+`input`: the screenshot the coordinates were in) and `steps` (per step: `line`, `ok`,
+`result`, `secs` and that `hit`). Crops are kept 30 days in `sessions/images/<date>/`;
+`AUTOMONKEY_RECORD_HITS=0` turns the recording off.
+
+Each command becomes one `chain()` step:
+
+| Command | Step |
+|---|---|
+| a click with a named control under it | `click` / `doubleclick` / `tripleclick` / `rightclick` with a `selector` (`window`: the escaped title, `control`: `control_type`, `title`, `auto_id`; `at` when the click was off-centre) and the crop as image target in `images/` next to the file (relative path, `h_offset` / `v_offset` to the point) |
+| a click with no named control | the crop as image target, `review` (check that it is unique) |
+| a click on a plain area, or with no crop | coordinates relative to the window (`window`, `scale`), else screen coordinates; `review` |
+| `click_image PATH` | the image (copied to `images/`) plus the selector when there is one |
+| `click_text TEXT` | like a click (selector, crop); else a `click_text` step (OCR), `review` without `screen:` |
+| `wait_text TEXT` | `wait_text` (OCR), `review` without `screen:` |
+| `type`, `key`, `hotkey`, `keydown`/`keyup` | `write`, one `keys` per key, held keys joined (`shift+left`) |
+| `wait`, `stable`, `change`, the settle time | the `wait` of the step before |
+| `url` | `keys ctrl+l`, `write`, `keys enter` (3 s) |
+| `launch` / `focus` / `maximize` / `close` / `kill` | `open_app` (2 s) / `focus` / `maximize` / `close` with the window title found |
+| `expect_window`, `expect_control` | `wait_control` |
+| drags, `move`, `mclick`, checks, screenshots, `tab_order` | not converted; listed in the answer |
+
+Every step has `agent_line` (the command) and usually a `note`; steps a person must check have
+`review: true`, a `Review: ...` note and are listed in the answer. The file's `source` says
+`automonkey-mcp`, the session files and act calls it came from, and the view. Failed act calls
+are left out (`include_failed` keeps their steps before the failure). The file is not
+overwritten without `overwrite`, and a different picture of the same name in `images/` is never
+replaced (the new one gets `_2`). Code: `automonkey/ai/sequence.py`; tests:
+`tests/test_sequence.py`. CyberMonkey's side: its `docs/agent-bridge.md` and `docs/file-format.md`.
 
 ## Screenshots, control boxes and video for user manuals
 

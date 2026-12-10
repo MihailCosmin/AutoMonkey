@@ -47,14 +47,26 @@ def _session_file() -> str:
     return os.path.join(SESSION_DIR, datetime.date.today().isoformat() + ".jsonl")
 
 
-def _record(script: str, ok: bool, log: list[str]):
+def view_dict(v: screen.View) -> dict:
+    """The view the coordinates of a script were in: {"origin": [x, y], "image": [w, h], "input": [w, h]}."""
+    return {"origin": [v.origin_x, v.origin_y], "image": [v.image_w, v.image_h], "input": [v.input_w, v.input_h]}
+
+
+def _record(script: str, ok: bool, log: list[str], view: screen.View | None = None,
+            steps: list[dict] | None = None):
     """Append every executed script to today's session log, so a script that found a bug
-    can be copied into a regression file later (see `history` and `replay`)."""
+    can be copied into a regression file later (see `history` and `replay`), and turned into
+    a CyberMonkey sequence (`save_sequence`): each line also has the view its coordinates
+    were in and, per step, what the step hit in screen pixels (window, control, crop)."""
+    entry = {"time": time.strftime("%H:%M:%S"), "ok": ok, "script": script, "log": log}
+    if view is not None:
+        entry["view"] = view_dict(view)
+    if steps:
+        entry["steps"] = steps
     try:
         os.makedirs(SESSION_DIR, exist_ok=True)
         with open(_session_file(), "a", encoding="utf-8") as f:
-            f.write(json.dumps({"time": time.strftime("%H:%M:%S"), "ok": ok, "script": script, "log": log},
-                               ensure_ascii=False) + "\n")
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except OSError:
         pass  # recording is a convenience; never fail an action because of it
 
@@ -77,8 +89,9 @@ def history(n: int = 20) -> str:
 def act(script: str, screenshot: bool = True, grid: int = 0, settle: bool = True) -> tuple[str, Image.Image | None]:
     """Run an action script, then report what happened (and show the screen)."""
     before = screen.grab()
+    v = screen.view()  # the coordinates of the script are pixels of this view
     log, ok = run(script, settle=settle)
-    _record(script, ok, log)
+    _record(script, ok, log, v, list(_script.step_records))
     after = screen.grab()
     img = screen.shot(grid=grid, full=after) if screenshot else None
     lines = log + [screen.diff_summary(before, after), _context()]
@@ -117,6 +130,13 @@ def replay(path: str, screenshot_on_failure: bool = True,
     return ok, "\n".join([head] + log), img
 
 
+def save_sequence(path: str, last_n: int | None = None, since: str | None = None,
+                  include_failed: bool = False, overwrite: bool = False) -> str:
+    """Write what `act` ran (the session log) as a CyberMonkey sequence file; see sequence.py."""
+    from . import sequence
+    return sequence.save(path, last_n=last_n, since=since, include_failed=include_failed, overwrite=overwrite)
+
+
 def window_list() -> str:
     v = screen.view()
     out = []
@@ -131,5 +151,5 @@ def window_list() -> str:
     return "\n".join(out) or "no windows"
 
 
-__all__ = ["act", "observe", "window_list", "history", "replay", "ocr", "screen", "windows", "run",
-           "split_script"]
+__all__ = ["act", "observe", "window_list", "history", "replay", "save_sequence", "ocr", "screen", "windows",
+           "run", "split_script"]

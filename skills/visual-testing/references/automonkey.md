@@ -83,6 +83,15 @@ full-resolution screen is saved next to the script as <name>.failure.png.
 The last n action scripts run today (with ok/FAILED), as .amk text. Copy the steps
 that reproduce a bug into a regression file (add expect_* checks), then `replay` it.
 
+### `save_sequence(path: str, last_n: int = None, since: str = None, include_failed: bool = False, overwrite: bool = False)`
+
+Write what `act` ran as a CyberMonkey sequence (.json) that a person reviews (CyberMonkey
+File > Open) and replays without a model. Clicks become control selectors (the control under
+the click, recorded while act ran) with a picture of the screen there as image target
+(`images/` next to the file); coordinates relative to the window only when neither exists.
+Pass `last_n` (the act calls of the workflow) or `since` ("14:05", "2026-12-10T14:05"); the
+answer lists the steps to review and the commands not converted (checks, drags, screenshots).
+
 ## Action script language (`act`, `.amk` files, `python -m automonkey.ai do`)
 
 ```
@@ -143,6 +152,7 @@ Command line for agents that only have a shell (one command = act + screenshot).
     python -m automonkey.ai read [X Y W H]
     python -m automonkey.ai controls "Notepad" [--all] [--depth N]
     python -m automonkey.ai history [N]
+    python -m automonkey.ai save-sequence flow.json [--last N] [--since 14:05]   (CyberMonkey sequence)
     python -m automonkey.ai replay tests/ui/*.amk      (exit code 1 if any script fails)
 
 Screenshots are written to --out (default: $AUTOMONKEY_AI_OUT or
@@ -153,7 +163,9 @@ Coordinates are pixels of that screenshot.
 ## Files and environment
 
 - Session log: every `act` script is appended to
-  `~/.cache/automonkey/sessions/<date>.jsonl` (`AUTOMONKEY_SESSION_DIR`); `history` reads it.
+  `~/.cache/automonkey/sessions/<date>.jsonl` (`AUTOMONKEY_SESSION_DIR`), with the view of its
+  coordinates and what each click hit; `history` and `save_sequence` read it. Click crops are kept
+  30 days in `sessions/images/`; `AUTOMONKEY_RECORD_HITS=0` stops recording hits.
 - `AUTOMONKEY_EXPECT_TIMEOUT` (default 3 s): how long `expect_*` steps retry.
 - `AUTOMONKEY_MONITOR`: monitor index to start on. `AUTOMONKEY_AI_MAX_SIDE` (default 1280):
   longest side of the screenshots you get.

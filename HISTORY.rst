@@ -5,6 +5,13 @@ History
 Unreleased
 ----------
 
+* MCP tool ``save_sequence`` (CLI ``python -m automonkey.ai save-sequence``): writes what ``act`` ran
+  as a CyberMonkey sequence file (format ``cybermonkey`` v1, v3 with ``${NAME}``): clicks become
+  control selectors with a crop of the screen as image target (``images/`` next to the file),
+  window-relative coordinates only as a last resort; ``note``, ``review`` and ``agent_line`` on the
+  steps, ``source`` on the file. ``act`` now records per step what a click hits (window, named
+  control, crop; ``ai/probe.py``, ``AUTOMONKEY_RECORD_HITS=0`` turns it off), and every session log
+  line carries ``view`` and ``steps``. Asked by CyberMonkey-N13.
 * OCR chain actions ``click_text``, ``doubleclick_text``, ``rightclick_text``, ``wait_text``,
   ``waitwhile_text`` and ``find_text`` (new ``text_funcs`` module, also importable from
   ``automonkey``), with ``region``, ``monitor``, ``timeout``, ``lang``, ``confidence`` and offsets

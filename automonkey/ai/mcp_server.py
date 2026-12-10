@@ -32,7 +32,9 @@ For testing an app the way a user would: `controls(window, interactive_only=True
 every menu, button, link and field with its click point - go through ALL of them.
 `tab_order N` checks keyboard navigation, `expect_*` steps turn a script into a check, and
 every script you run is recorded: `history` returns them ready to save as a .amk
-regression script, `replay` runs a saved one.
+regression script, `replay` runs a saved one. `save_sequence` writes what act ran as a
+CyberMonkey sequence (control selectors and pictures of what each click hit), which a
+person reviews and replays without a model.
 
 Tips: use `url` instead of clicking the address bar; `launch` an app rather than
 clicking desktop icons; `zoom` to read small text precisely; `grid=100` overlays
@@ -141,6 +143,30 @@ def history(n: int = 20) -> str:
     """The last n action scripts run today (with ok/FAILED), as .amk text. Copy the steps
     that reproduce a bug into a regression file (add expect_* checks), then `replay` it."""
     return _history(n)
+
+
+@mcp.tool()
+def save_sequence(path: str, last_n: int = None, since: str = None, include_failed: bool = False,
+                  overwrite: bool = False) -> str:
+    """Save what `act` ran as a CyberMonkey sequence file (.json), so the workflow can be
+    reviewed in CyberMonkey (File > Open) and replayed with automonkey chain() without a model.
+
+    Each command becomes one step. Clicks become a control selector (window title + the
+    control's type, name and automation id, recorded under the click while act ran) with a
+    picture of the screen there as image target (saved in images/ next to the file);
+    coordinates, relative to the window, only when neither exists. Steps that need a person
+    get "review": true and a note; commands with no chain() action (checks, drags,
+    screenshots) are listed in the answer.
+
+    path: the .json file to write. last_n: only the last n act calls (count the calls of
+    the workflow, failed ones included). since: from that time today ("14:05") or a date and
+    time ("2026-12-10T14:05"). Default: every act call today. include_failed: keep the steps
+    of failed act calls that ran before their failure. overwrite: replace an existing file."""
+    from . import sequence
+    try:
+        return sequence.save(path, last_n=last_n, since=since, include_failed=include_failed, overwrite=overwrite)
+    except (ValueError, OSError) as e:
+        return f"not saved: {e}"
 
 
 @mcp.tool()
