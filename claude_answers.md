@@ -1,3 +1,36 @@
+-------------------- 08.12.2026 11:21 start -----------------------------
+Drive C now has 34.5 GB free, up from 18.8 GB (+15.7 GB). Docker's disk file is still 21 GB, though. I removed 15.6 GB of unused Docker images inside it, but Windows only gets that space back when the file is compacted, and that needs administrator rights I don't have.
+
+What I removed:
+- **Temp:** 1,209 items older than 2 days in `%TEMP%`, including the old Visual Studio and Docker installer leftovers. 9 items were in use and stayed.
+- **Docker:** all 69 images (none were in use) and the build cache, 15.7 GB in total. Images will download again when a container needs them.
+- **Package caches:** pip, npm, Dart Pub and NuGet. They download again on the next install; Flutter/Dart projects need `pub get` once.
+- **Small leftovers:** CrashDumps, the Recycle Bin, and 2 VS Code workspaceStorage folders for project folders that no longer exist.
+
+To get the ~15 GB back from Docker, quit Docker Desktop and run this in an **administrator** PowerShell:
+```
+wsl --shutdown
+"select vdisk file=`"$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx`"`ncompact vdisk" | Out-File $env:TEMP\c.txt -Encoding ascii; diskpart /s $env:TEMP\c.txt
+```
+Or you could move that disk to D: in Docker Desktop under Settings > Resources > Advanced > Disk image location; that frees all 21 GB on C.
+
+VS Code also has 5 version folders of ~780 MB each (3.9 GB) in `AppData\Local\Programs\Microsoft VS Code`. An update is still pending, so I left them; restarting VS Code should remove the old ones.
+
+The old uncommitted `claude_answers.md` log was committed and pushed as "adopt stale work: claude_answers.md reply log". The change to that file now is today's reply log, so it stays uncommitted.
+
+Shall I move the Docker disk to D:, or will you run the compact command?
+
+No background process, next task can be sent
+-------------------- 08.12.2026 11:21 end -------------------------------
+
+-------------------- 08.12.2026 11:11 start -----------------------------
+Drive C has 18.8 GB free, which is under the 20 GB minimum. D has 562 GB free. I'm still measuring which folders on C are largest. The scan is slow and gives no results until it finishes. When it does, I'll send you the list of what can be removed safely.
+
+I also committed and pushed the old uncommitted `claude_answers.md` log as "adopt stale work: claude_answers.md reply log".
+
+Background process running, do not send next task
+-------------------- 08.12.2026 11:11 end -------------------------------
+
 -------------------- 24.11.2026 17:11 start -----------------------------
 I have no paused work to continue. My last task, the forceSTE install test, was blocked rather than paused. forceSTE still showed "Coming soon" with no release published, so the Install button was disabled and nothing could be installed. I haven't re-checked it since.
 
