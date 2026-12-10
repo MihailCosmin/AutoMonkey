@@ -641,6 +641,28 @@
         "tests/*"
       ],
       "done": "2026-12-10T20:04:39"
+    },
+    {
+      "id": "AutoMonkey-N67",
+      "section": "main",
+      "status": "todo",
+      "group": "Commercial licensing",
+      "model": "sonnet",
+      "effort": "medium",
+      "short": "Relicense AutoMonkey from GPLv3 to a permissive licence (closed-source use)",
+      "details": "Goal: AutoMonkey can be included in closed-source commercial software (CyberMonkey is to be sold as closed code, see the CyberMonkey licensing tasks). Today pyproject.toml and LICENSE say GPLv3, so any program that imports automonkey must itself be GPL. Git shows one author (Mihail-Cosmin Munteanu, three name variants; only bot commits besides), AUTHORS.rst lists no contributors, so the copyright is the author's and the project can be relicensed. Steps: (1) replace LICENSE with a permissive licence; recommendation Apache-2.0 (patent grant) or MIT, an LGPL would also allow closed use but is weaker (decide with the user before changing). (2) pyproject.toml / setup.py / setup.cfg: license text and the 'License ::' classifier; README, docs, CONTRIBUTING.rst: licence statement and a rule that outside contributions need a signed-off licence grant (DCO or CLA), else the right to relicense is lost. (3) add a licence header or NOTICE if Apache-2.0. (4) HISTORY.rst entry; bump the version (CyberMonkey needs >=0.4.7, see CyberMonkey-H1). Versions already on PyPI stay GPLv3 for whoever got them; the new licence applies from the next release. Keep skills/ and the MCP server text consistent.",
+      "done": null
+    },
+    {
+      "id": "AutoMonkey-N68",
+      "section": "main",
+      "status": "todo",
+      "group": "Commercial licensing",
+      "model": "sonnet",
+      "effort": "medium",
+      "short": "Dependency licence audit of AutoMonkey for closed use (opencv headless, clipboard, pins)",
+      "details": "Goal: the dependencies of automonkey must not force a GPL/LGPL onto programs that include it. Findings from CyberMonkey's licence review (10.12.2026): (a) opencv-python (requirements.txt, setup.py) wheels bundle Qt and FFmpeg (LGPL); AutoMonkey only needs cv2 for imread / template matching, so switch to opencv-python-headless (no Qt) and say in the docs that FFmpeg in the wheel is LGPL; check nothing in automonkey calls cv2.imshow or the GUI. (b) pyautogui pulls in MouseInfo (GPLv3+) and PyMsgBox (PyPI tag GPLv3, licence text BSD-3); AutoMonkey does not use pyautogui.mouseInfo(): document that MouseInfo may be excluded from a bundle, and check that automonkey.mouse_tracker (tkinter) does not import it. (c) clipboard>=0.0.4: PyPI shows no licence at all; find its source licence, or replace it with pyperclip (already a dependency, BSD) in automonkey/utils or key_funcs where copy / paste use it, then drop the dependency. (d) pyperclip==1.8.2 exact pin blocks the embedding app from using a newer pyperclip: loosen to >=1.8.2. (e) check pywin32 (PSF), pywin32-ctypes (BSD), pywinauto (BSD), pytesseract (Apache-2.0), screeninfo, keyboard (MIT), numpy, pillow: all fine, record them. (f) Write THIRD_PARTY_LICENSES.md (package, version, licence, link) and generate it from the installed environment with a script in the repo (pip-licenses or importlib.metadata). Run the fast tests after switching clipboard / opencv. CyberMonkey pins automonkey>=0.4.7,<0.5: keep the API unchanged.",
+      "done": null
     }
   ]
 }
