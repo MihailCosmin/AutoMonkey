@@ -1,3 +1,17 @@
+-------------------- 10.12.2026 20:50 start -----------------------------
+AutoMonkey-N64 is built, committed and pushed to `main`. The 8 new tests pass on Windows, but the Linux AT-SPI paths never ran. I only have a Windows machine here, so `window_rect` and `window_at` on Linux and the Linux `monitors()` are untested.
+
+- **New functions:** `window_rect`, `window_at`, `monitors` and `scale_at` live in `automonkey/screen_funcs.py` and are exported from `automonkey`. I added `window_point` as the helper behind the chain option.
+- **Coordinates:** all values are physical pixels.
+- **Windows:** `window_rect` returns `(left, top, right, bottom)` of the first visible window whose title matches, or `None`. `window_at(x, y)` returns `(title, rect)` of the top-level window under the point. `monitors()` returns `(number, left, top, width, height, scale)` numbered from 1 left to right, with the display scale taken from `GetDpiForMonitor`. `scale_at` returns the scale of the monitor under a point.
+- **Linux:** the same functions use AT-SPI window extents. `monitors()` reports scale `None`.
+- **chain():** a mouse step with an `(x, y)` target now accepts `window=` and `scale=`. The point is taken relative to the window's top-left corner and multiplied by `scale`, which can be a number or `"auto"`. For example `{"click": (40, 30), "window": "Notepad", "scale": 1.25}`. If the window isn't found, the step raises `AutoMonkeyTimeout`, or is skipped when `skip=True`.
+- **Check on this machine:** one 1920×1200 monitor at scale 1.0, and `window_rect` and `window_at` returned sensible rectangles for real windows.
+- **Other work:** I also added a README section and a Done note on the task in `tasklist.json`. I committed the stale `claude_answers.md` changes along with this work. No new tasks were needed.
+
+No background process, next task can be sent
+-------------------- 10.12.2026 20:50 end -------------------------------
+
 -------------------- 10.12.2026 20:48 start -----------------------------
 N63 is fixed and pushed. The 42 fast tests I ran pass, including the new `tests/test_image_waits.py`, where a mocked `locateOnScreen` raises `ImageNotFoundException` as pyscreeze 1.0 does. I did not run any of it on a real screen. I also didn't test the Linux `wait_control` change.
 
