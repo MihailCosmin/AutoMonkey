@@ -294,3 +294,15 @@ def test_find_matches_a_menu_item_without_its_shortcut_and_by_type_prefix(deskto
     assert controls.find("Main", "Zoom In")["name"] == "Zoom In Ctrl++"
     assert controls.find("Main", "MenuItem:Help")["type"] == "MenuItem"
     assert controls.find("Main", "Hyperlink:Help")["type"] == "Hyperlink"
+
+
+def test_client_origin_is_cached_per_window(monkeypatch):
+    """A walk asks for the origin of every element of one window; the X11 lookup (wmctrl,
+    xdotool, xwininfo: 0.15 s) must run once, not per element."""
+    calls = []
+    monkeypatch.setattr(atspi_tree, "_client_origin_uncached", lambda top: calls.append(1) or (7, 9))
+    atspi_tree._ORIGIN_CACHE.clear()
+    top = Node("frame", "Cached Win", pid=4242)
+    assert [atspi_tree._client_origin(top) for _ in range(5)] == [(7, 9)] * 5
+    assert len(calls) == 1
+    atspi_tree._ORIGIN_CACHE.clear()

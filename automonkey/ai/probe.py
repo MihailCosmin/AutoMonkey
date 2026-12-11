@@ -192,7 +192,14 @@ def _control_at_windows(x: int, y: int) -> dict | None:
 
 def _control_at_walk(x: int, y: int, window: str, limit: int = 3000) -> dict | None:
     """Smallest named control of `window` whose box holds the point (Linux, AT-SPI)."""
+    from . import atspi_tree
     from .controls import walk
+    try:  # fast path: ask AT-SPI what is at the point (about 0.1 s) before walking every element
+        found = atspi_tree.at_point(window, x, y, _interactive())
+        if found:
+            return found
+    except Exception:
+        pass
     best = None
     for n, (_level, _ei, p) in enumerate(walk(window)):
         if n >= limit:

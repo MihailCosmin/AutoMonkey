@@ -67,3 +67,15 @@ def test_chain_window_missing_skip(monkeypatch):
     assert am.chain({"click": (1, 2), "window": "X", "skip": True}) == [None]
     with pytest.raises(automonkey.AutoMonkeyTimeout):
         am.chain({"click": (1, 2), "window": "X", "timeout": 0})
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux X11 geometry")
+def test_linux_geometry_comes_from_x11_not_atspi(monkeypatch):
+    # GTK4 apps report AT-SPI extents at 0,0; the X11 rectangle must win.
+    monkeypatch.setattr(sf, "_x11_windows", lambda: [
+        ("Back", (0, 0, 800, 600)), ("Calculator", (457, 165, 822, 674))])
+    assert sf.window_rect("Calc") == (457, 165, 822, 674)
+    assert sf.window_rect("nothing") is None
+    assert sf.window_at(500, 200) == ("Calculator", (457, 165, 822, 674))  # topmost
+    assert sf.window_at(10, 10) == ("Back", (0, 0, 800, 600))
+    assert sf.window_at(900, 700) is None

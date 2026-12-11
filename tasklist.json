@@ -667,12 +667,23 @@
     {
       "id": "AutoMonkey-N69",
       "section": "validation",
-      "status": "todo",
+      "status": "done",
       "group": "",
       "model": "sonnet",
       "effort": "medium",
       "short": "Validate on Linux: save_sequence hit probing (AT-SPI) and N64 window_rect/window_at",
-      "details": "Continues AutoMonkey-N65 and N64, which were only run on Windows. On a Linux X11 machine (wb helper --os linux): (1) python -m automonkey.ai do 'launch gnome-calculator; click X Y' on a named button, then save-sequence flow.json --last 1: the step must have a selector (window title + control_type/title from AT-SPI via probe._control_at_walk) and a crop in images/; time the probe (walks up to 3000 elements: if slow, use Atspi Component.get_accessible_at_point instead). (2) tests/test_screen_funcs.py and window_at/window_rect on a GTK and a Qt window. (3) Open the flow in CyberMonkey (File > Open) and Run it. Fix what fails.",
+      "details": "Continues AutoMonkey-N65 and N64, which were only run on Windows. On a Linux X11 machine (wb helper --os linux): (1) python -m automonkey.ai do 'launch gnome-calculator; click X Y' on a named button, then save-sequence flow.json --last 1: the step must have a selector (window title + control_type/title from AT-SPI via probe._control_at_walk) and a crop in images/; time the probe (walks up to 3000 elements: if slow, use Atspi Component.get_accessible_at_point instead). (2) tests/test_screen_funcs.py and window_at/window_rect on a GTK and a Qt window. (3) Open the flow in CyberMonkey (File > Open) and Run it. Fix what fails. Done 11.12.2026: Linux helper unreachable again, so validated in WSL (Ubuntu 24.04, Xvfb + openbox, gnome-calculator GTK4 and kcalc Qt, AT-SPI). Found and fixed: (1) window_rect/window_at returned (0,0,w,h) for GTK4 windows (AT-SPI extents are window-relative) and None for Qt apps not on AT-SPI: Linux now takes geometry from X11 (wmctrl/xwininfo via ai.windows.list_windows, topmost by _NET_CLIENT_LIST_STACKING), AT-SPI only when those tools are missing; kcalc and gnome-calculator rects match wmctrl. (2) probe was 12 s per click on GTK4 (a wmctrl/xdotool/xwininfo run per element in _client_origin): origin cached 1 s per window, and probe._control_at_walk first uses Component.get_accessible_at_point (new atspi_tree.at_point, climbs to the interactive parent): 0.6 s per click incl. crop. Verified: act click on 7 and minus then save-sequence --last 1 gives selector window Calculator + Button 7 and images/step2_7.png (GTK4 needs GSK_RENDERER=cairo under Xvfb, else the window grabs black). Tests: new Linux X11 geometry test and origin-cache test; test_screen_funcs, test_sequence, test_ai_controls_linux, test_ai pass on Linux (57) and Windows (49). Not done: opening the flow in CyberMonkey (not on this machine, needs a Linux desktop): see AutoMonkey-N70. Qt: kcalc exposes no AT-SPI tree under Xvfb here (only geometry checked).",
+      "done": "2026-12-11T09:53:05"
+    },
+    {
+      "id": "AutoMonkey-N70",
+      "section": "validation",
+      "status": "todo",
+      "group": "",
+      "model": "sonnet",
+      "effort": "medium",
+      "short": "Open the Linux-saved flow in CyberMonkey (File > Open) and Run it",
+      "details": "Continues AutoMonkey-N69 step 3. CyberMonkey is not on this Windows machine and needs a Linux desktop with the flow saved by python -m automonkey.ai save-sequence (gnome-calculator, selector + crop per click). Linux helper machine was unreachable (cassianmuteanu did not answer control within 20 s) on 11.12.2026; N69 was validated in a WSL Xvfb+openbox session instead.",
       "done": null
     }
   ]

@@ -2,8 +2,11 @@
 their display scale. Physical pixels throughout (the process is per-monitor DPI aware, see
 automonkey/__init__.py), the same coordinates as screenshots and mouse clicks.
 
-Windows uses pywinauto/ctypes, Linux uses AT-SPI (see docs/linux_atspi.md).
+Windows uses pywinauto/ctypes, Linux uses X11 (wmctrl/xwininfo, AT-SPI when those tools are
+missing; see docs/linux_atspi.md).
 """
+import re
+import shutil
 import sys
 import time
 
@@ -22,6 +25,27 @@ def _windows_rect_of(hwnd):
     return rect.left, rect.top, rect.right, rect.bottom
 
 
+def _x11_windows():
+    """Visible top-level X11 windows as [(title, (left, top, right, bottom))], bottom to top
+    when the window manager publishes its stacking order. None when wmctrl/xdotool are missing
+    or there is no X11 display. GTK4 apps report AT-SPI window extents relative to their own
+    window (always at 0,0, seen with gnome-calculator on X11), so X11 is the position source."""
+    if not (shutil.which("wmctrl") and shutil.which("xdotool")):
+        return None
+    from .ai import windows as _w
+    try:
+        wins = _w.list_windows()
+    except Exception:  # pylint: disable=broad-except
+        return None
+    order = {}
+    if shutil.which("xprop"):
+        out = _w._run("xprop", "-root", "_NET_CLIENT_LIST_STACKING")  # pylint: disable=protected-access
+        for n, wid in enumerate(re.findall(r"0x[0-9a-fA-F]+", out)):
+            order[int(wid, 16)] = n
+    wins.sort(key=lambda w: order.get(w["id"], -1))
+    return [(w["title"], (w["x"], w["y"], w["x"] + w["w"], w["y"] + w["h"])) for w in wins]
+
+
 def window_rect(window, timeout: float = 0, backend: str = None):
     """Screen rectangle (left, top, right, bottom) of the first visible top-level window
     whose title matches `window` (regex, anywhere in the title, like get_window), or None
@@ -37,11 +61,22 @@ def window_rect(window, timeout: float = 0, backend: str = None):
         return r.left, r.top, r.right, r.bottom
     if sys.platform.startswith("linux"):
         from . import atspi_funcs as funcs
-        try:
-            win = funcs.get_window(window, timeout=timeout)
-            return funcs._atspi_rect(win)  # pylint: disable=protected-access
-        except Exception:  # pylint: disable=broad-except
-            return None
+        deadline = time.monotonic() + timeout
+        while True:
+            x11 = _x11_windows()
+            if x11 is not None:
+                for title, rect in reversed(x11):  # topmost first
+                    if re.search(window, title):
+                        return rect
+            else:
+                try:
+                    win = funcs.get_window(window, timeout=0)
+                    return funcs._atspi_rect(win)  # pylint: disable=protected-access
+                except Exception:  # pylint: disable=broad-except
+                    pass
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(0.25)
     raise NotImplementedError(f"window_rect is not implemented on {sys.platform}")
 
 
@@ -64,6 +99,12 @@ def window_at(x: int, y: int):
         user32.GetWindowTextW(hwnd, buf, 512)
         return buf.value, _windows_rect_of(hwnd)
     if sys.platform.startswith("linux"):
+        x11 = _x11_windows()
+        if x11 is not None:
+            for title, (l, t, r, b) in reversed(x11):  # topmost first
+                if l <= x < r and t <= y < b:
+                    return title, (l, t, r, b)
+            return None
         from . import atspi_funcs as funcs
         Atspi = funcs._atspi()  # pylint: disable=protected-access
         best = None

@@ -152,7 +152,24 @@ def _top_of(acc):
     return node
 
 
+_ORIGIN_TTL = 1.0
+_ORIGIN_CACHE: dict = {}
+
+
 def _client_origin(top) -> tuple[int, int]:
+    """Cached for a second per window: a walk asks for every element of the same window, and
+    each lookup runs wmctrl, xdotool and xwininfo (0.15 s per element, 12 s for a calculator)."""
+    key = (_pid(top), _name(top))
+    hit = _ORIGIN_CACHE.get(key)
+    now = time.monotonic()
+    if hit and now - hit[0] < _ORIGIN_TTL:
+        return hit[1]
+    origin = _client_origin_uncached(top)
+    _ORIGIN_CACHE[key] = (now, origin)
+    return origin
+
+
+def _client_origin_uncached(top) -> tuple[int, int]:
     """Screen position of the X11 client area of an AT-SPI top-level (its window's 0,0):
     the X11 window of the same process with the same title, through Xlib, because wmctrl
     and xdotool report the frame-adjusted position under some window managers (openbox)."""
@@ -277,6 +294,45 @@ def root(window: str | int):
     popups = [t for t in tops if t is not best and _key(t) != _key(best)
               and (_role(t) in _POPUP_ROLES or (_role(t) == "frame" and not _name(t)))]
     return w, best, popups
+
+
+def at_point(window: str | int, x: int, y: int, interactive: set, climb: int = 6):
+    """Props of the named control under the screen point (x, y): Component.get_accessible_at_point
+    on the window's top-level (one D-Bus call per level instead of a walk of every element),
+    climbing to an interactive named parent. None when it finds nothing (the caller walks)."""
+    Atspi = _atspi()
+    _w, top, _popups = root(window)
+    if _window_relative(top):
+        ox, oy = _client_origin(top)
+        coord, px, py = Atspi.CoordType.WINDOW, x - ox, y - oy
+    else:
+        coord, px, py = Atspi.CoordType.SCREEN, x, y
+    node = top
+    for _ in range(30):  # descend to the deepest element holding the point
+        try:
+            child = node.get_component_iface().get_accessible_at_point(px, py, coord)
+        except Exception:
+            child = None
+        if child is None or _key(child) == _key(node):
+            break
+        node = child
+    if node is top:
+        return None
+    first_named = None
+    for level in range(climb + 1):  # node, then its parents (GTK 4 may skip levels going down)
+        if node is None or _key(node) == _key(top):
+            break
+        p = props(node)
+        if p["name"] or p["auto_id"]:
+            if p["type"] in interactive:
+                return p
+            if first_named is None and level <= 1:
+                first_named = p
+        try:
+            node = node.get_parent()
+        except Exception:
+            break
+    return first_named
 
 
 def _key(acc):
