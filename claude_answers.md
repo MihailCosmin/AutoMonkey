@@ -1,3 +1,25 @@
+-------------------- 11.12.2026 09:42 start -----------------------------
+N68 is done and pushed. A fresh `pip install` of AutoMonkey no longer pulls in a GPL/LGPL package that matters for closed use. The two GPL-tagged ones come in through pyautogui, and AutoMonkey never calls the features that use them.
+
+I ran 55 fast tests (key_funcs, image_waits, sequence, ai_verbs) and they pass. They ran with `opencv-python-headless` 5.1 installed and the `clipboard` package uninstalled from the venv. I did not run the full suite.
+
+- **OpenCV:** `requirements.txt` now lists `opencv-python-headless`, which has no Qt. Nothing in `automonkey` calls `imshow` or any OpenCV GUI. The README notes that the wheel's FFmpeg is LGPL.
+- **Bug fixed on the way:** `img_funcs.py` called `cv2.cv2.matchTemplate`, and `cv2.cv2` no longer exists in current OpenCV. It is now `cv2.matchTemplate`.
+- **Clipboard:** I dropped the `clipboard` package, which has no licence on PyPI. `utils.py`, `img_funcs.py` and `automonkey.py` now use pyperclip, which is BSD, for copy and paste. The public API is unchanged, so CyberMonkey's `>=0.4.7,<0.5` pin still holds.
+- **pyperclip pin:** loosened from `==1.8.2` to `>=1.8.2`.
+- **MouseInfo and PyMsgBox:**
+  - **MouseInfo** is tagged GPLv3+ and only backs `pyautogui.mouseInfo()`. `automonkey.mouse_tracker` doesn't import it, and pyautogui's own import of it is guarded, so a bundle can leave it out.
+  - **PyMsgBox** is tagged GPLv3+ on PyPI. The task says its licence text is BSD-3; I did not check that against the package. It only backs the pyautogui `alert`/`confirm`/`prompt` dialogs, which AutoMonkey doesn't call, so it can be left out too.
+  - Both are noted in `THIRD_PARTY_LICENSES.md`.
+- **Licence table:** `tools/gen_third_party_licenses.py` writes `THIRD_PARTY_LICENSES.md` from the installed environment. It currently lists 20 packages. The other packages you named (pywin32, pywin32-ctypes, pywinauto, pytesseract, screeninfo, keyboard, numpy, pillow) are listed there, and none of them is GPL or LGPL.
+- **Not covered:** the optional `ai` extra (`mcp`) isn't in the table unless it is installed when you run the script.
+- **Packaging:** `HISTORY.rst` has an entry for all of this, and `MANIFEST.in` now includes the new file.
+
+I also committed the leftover `claude_answers.md` log from another session.
+
+No background process, next task can be sent
+-------------------- 11.12.2026 09:42 end -------------------------------
+
 -------------------- 11.12.2026 09:40 start -----------------------------
 AutoMonkey is relicensed from GPLv3 to Apache-2.0, and the change is committed and pushed to `main`. I built a wheel to check the packaging: it builds and ships LICENSE and NOTICE. I did not run the test suite.
 

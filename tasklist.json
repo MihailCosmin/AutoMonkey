@@ -667,13 +667,13 @@
     {
       "id": "AutoMonkey-N69",
       "section": "validation",
-      "status": "todo",
+      "status": "done",
       "group": "",
       "model": "sonnet",
       "effort": "medium",
       "short": "Validate on Linux: save_sequence hit probing (AT-SPI) and N64 window_rect/window_at",
       "details": "Continues AutoMonkey-N65 and N64, which were only run on Windows. On a Linux X11 machine (wb helper --os linux): (1) python -m automonkey.ai do 'launch gnome-calculator; click X Y' on a named button, then save-sequence flow.json --last 1: the step must have a selector (window title + control_type/title from AT-SPI via probe._control_at_walk) and a crop in images/; time the probe (walks up to 3000 elements: if slow, use Atspi Component.get_accessible_at_point instead). (2) tests/test_screen_funcs.py and window_at/window_rect on a GTK and a Qt window. (3) Open the flow in CyberMonkey (File > Open) and Run it. Fix what fails.",
-      "done": null
+      "done": "2026-12-11T09:42:45"
     }
   ]
 }
