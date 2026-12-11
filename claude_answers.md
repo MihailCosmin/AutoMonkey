@@ -1,3 +1,41 @@
+-------------------- 11.12.2026 00:46 start -----------------------------
+AutoMonkey-N65 is done and pushed to `main` (commit 8757521). The new `save_sequence` tool writes what `act` ran as a CyberMonkey file, and CyberMonkey's own loader reads it. I didn't open it in the CyberMonkey window, and the Linux path is untested.
+
+**What's new**
+- **Session log:** every line of `~/.cache/automonkey/sessions/<date>.jsonl` now has `view` (`origin`, `image`, `input`) and `steps`. Each step records its line, whether it worked, its result, how long it took and what it hit.
+- **Recording what a click hits** (new `automonkey/ai/probe.py`): this happens before the click, for `click`, `dclick`, `rclick`, `click_text`, `click_image` and `scroll` at a point.
+  - It records the window, the named control under the point and a picture of the screen there.
+  - The picture is the control itself if it is at most 240×80 px, otherwise 60×30 px around the point, scaled with the display scale.
+  - `click_control` and `expect_control` record the control they found. `launch`, `focus`, `maximize`, `close`, `kill` and `expect_window` record the window title.
+  - Pictures are kept 30 days in `sessions/images/`. `AUTOMONKEY_RECORD_HITS=0` turns recording off.
+  - It took about 80 ms per click when measured live.
+- **The file** (`automonkey/ai/sequence.py`): the tool is `save_sequence(path, last_n, since, include_failed, overwrite)`, and the same as a command, `python -m automonkey.ai save-sequence`.
+  - Each command becomes one `chain()` step.
+  - A click becomes the control (window title plus the control's type, name and id) with the picture as image target, saved in `images/` next to the file.
+  - When neither is there, it uses coordinates relative to the window and marks the step for review.
+  - Waits come from `wait`, `stable` and the settle time. Steps carry `note`, `review` and `agent_line`; the file carries `source`.
+  - Commands with no `chain()` action (checks, drags, screenshots) are listed in the answer.
+  - The file is version 1, or version 3 when a step uses `${NAME}`.
+  - An existing file is only replaced with `overwrite`, and a different picture with the same name in `images/` is never replaced (the new one gets `_2`).
+- README, HISTORY.rst and the skill reference are updated.
+
+**Checks**
+- 24 new tests in `tests/test_sequence.py` use fake controls and pictures; the fast AI tests (119 in all, new ones included) pass and pyflakes is clean.
+- New `tests/conftest.py` turns recording off in tests, so tests never read the real screen or write pictures into your session folder.
+- Live on Windows (no click), recording the taskbar's Start button gave Button 'Start', id StartButton, and a 55×48 picture.
+- CyberMonkey's loader read the saved file: 4 steps, with controls, pictures and the agent keys, which survive a re-save.
+- That live test caught a bug, now fixed: a control in a window with no title (the taskbar) had been put under the last launched window. It now gets `SET THE WINDOW` and is marked for review.
+
+**Not done**
+- Linux recording has not been run (it walks the window's accessibility tree to find the control). I added **AutoMonkey-N69** to check it on Linux, with N64's Linux paths.
+- The automonkey MCP server running in your sessions has the old code: restart it to get `save_sequence`.
+- I also committed the leftover `claude_answers.md` change separately (4cd51fe).
+
+CyberMonkey's `docs/agent-bridge.md` still calls `save_sequence` "planned". Shall I update it in the CyberMonkey repo now?
+
+No background process, next task can be sent
+-------------------- 11.12.2026 00:46 end -------------------------------
+
 -------------------- 10.12.2026 20:50 start -----------------------------
 AutoMonkey-N64 is built, committed and pushed to `main`. The 8 new tests pass on Windows, but the Linux AT-SPI paths never ran. I only have a Windows machine here, so `window_rect` and `window_at` on Linux and the Linux `monitors()` are untested.
 
