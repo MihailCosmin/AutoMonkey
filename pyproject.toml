@@ -2,7 +2,7 @@
 # Only the build tools belong here. The runtime dependencies used to be listed here too,
 # which forced pip to install pyautogui/opencv/... into every isolated build environment;
 # they are declared once, below, as [project] dependencies (read from requirements.txt).
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -17,7 +17,8 @@ version = "0.4.7"
 description = "Python Automation using Mouse and Keyboard, for the masses"
 readme = "README.md"
 requires-python = ">=3.8"
-license = { text = "GNU General Public License v3 (GPLv3)" }
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 authors = [
   { name = "Mihail-Cosmin Munteanu", email = "munteanumihailcosmin@gmail.com" },
 ]
@@ -25,7 +26,6 @@ keywords = ["automonkey"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Natural Language :: English",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.8",

@@ -23,7 +23,7 @@ AutoMonkey
 Python Automation using Mouse and Keyboard for the masses
 
 
-* Free software: GNU General Public License v3
+* Free software: Apache License 2.0 (usable in closed-source software; versions up to 0.4.6 were GPLv3)
 * Documentation: https://automonkey.readthedocs.io.
 
 

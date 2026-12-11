@@ -109,6 +109,10 @@ Before you submit a pull request, check that it meets these guidelines:
 3. The pull request should work for Python 3.8 and newer, on Windows and Linux. Say in
    the pull request which checks you ran and on which systems (nothing runs them on
    GitHub).
+4. AutoMonkey is licensed under the Apache License 2.0 and the author may relicense it. By
+   contributing you license your work under the same terms, and every commit must carry a
+   ``Signed-off-by: Your Name <email>`` line (``git commit -s``, Developer Certificate of Origin
+   1.1). Pull requests without it are not merged.
 
 Tips
 ----

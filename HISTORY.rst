@@ -5,6 +5,9 @@ History
 Unreleased
 ----------
 
+* Relicensed from GPLv3 to the Apache License 2.0 (``LICENSE``, ``NOTICE``), so AutoMonkey can be
+  used inside closed-source software. Applies from 0.4.7; releases up to 0.4.6 on PyPI stay GPLv3.
+  Outside contributions now need a DCO sign-off (see ``CONTRIBUTING.rst``).
 * MCP tool ``save_sequence`` (CLI ``python -m automonkey.ai save-sequence``): writes what ``act`` ran
   as a CyberMonkey sequence file (format ``cybermonkey`` v1, v3 with ``${NAME}``): clicks become
   control selectors with a crop of the screen as image target (``images/`` next to the file),
