@@ -1,3 +1,19 @@
+-------------------- 11.12.2026 09:40 start -----------------------------
+AutoMonkey is relicensed from GPLv3 to Apache-2.0, and the change is committed and pushed to `main`. I built a wheel to check the packaging: it builds and ships LICENSE and NOTICE. I did not run the test suite.
+
+- **Licence files:** `LICENSE` is now the full Apache-2.0 text. I added a `NOTICE` file with the copyright line (2021-2026, Mihail-Cosmin Munteanu).
+- **Metadata:** `pyproject.toml` now has `license = "Apache-2.0"` and `license-files`. I removed the old GPL `License ::` classifier and raised the build requirement to `setuptools>=77`. An SPDX licence string and a `License ::` classifier can't be used together, so there is no Apache classifier either.
+- **Docs and packaging:** `README.rst`, `HISTORY.rst` and `MANIFEST.in` are updated. The HISTORY entry says the new licence applies from 0.4.7 and that releases up to 0.4.6 stay GPLv3.
+- **Contributions:** `CONTRIBUTING.rst` now requires a `Signed-off-by` line (DCO) on every commit, so the right to relicense isn't lost.
+- **Version:** I left it at 0.4.7. That is already the next release and meets CyberMonkey's `>=0.4.7` need.
+- **Source headers:** I added none, since they're optional under Apache-2.0.
+- **Uncommitted work:** the leftover `claude_answers.md` change is committed separately as adopted work.
+
+The Done note is in `AutoMonkey-N67`. I created no new tasks.
+
+No background process, next task can be sent
+-------------------- 11.12.2026 09:40 end -------------------------------
+
 -------------------- 11.12.2026 00:46 start -----------------------------
 AutoMonkey-N65 is done and pushed to `main` (commit 8757521). The new `save_sequence` tool writes what `act` ran as a CyberMonkey file, and CyberMonkey's own loader reads it. I didn't open it in the CyberMonkey window, and the Linux path is untested.
 
