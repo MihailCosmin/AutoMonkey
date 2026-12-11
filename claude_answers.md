@@ -1,3 +1,74 @@
+-------------------- 11.12.2026 10:16 start -----------------------------
+The MICOMU dry run passed. It built automonkey-0.4.7 (sdist and wheel) and `twine check` passed on both files. Nothing was uploaded and the version wasn't bumped. So `twine` and `build` work there.
+
+The dry run doesn't test the PyPI token, so you won't know it works until the real upload. Before running `python publish_pypi.py` for real, check on MICOMU:
+- A token for the AutoMonkey project exists in `%USERPROFILE%\.pypirc`, the keyring, or `TWINE_USERNAME` / `TWINE_PASSWORD`.
+- `git status` is clean and pushed. The script refuses a dirty tree.
+- 0.4.7 is the version you want to release. If it's already on PyPI, the script stops and asks for a bump.
+
+If the upload fails with a 403, the token is wrong or scoped to another project. Nothing is bumped when the upload fails.
+
+No background process, next task can be sent
+-------------------- 11.12.2026 10:16 end -------------------------------
+
+-------------------- 11.12.2026 10:14 start -----------------------------
+Checks on MICOMU, in order:
+
+1. **Repo is current and clean.** Run `git pull`, then `git status`. The script refuses a dirty tree, and the committed version must be the one you want to release.
+2. **Use the venv's Python.** Activate it, or call its `python.exe` directly. Then `python -m twine --version`, `python -m build --version` and `python -c "import bump_version"` (run from the repo root) should all work. If `build` is missing, `pip install -r requirements_dev.txt` covers it.
+3. **PyPI token.** One of these must exist on that machine:
+   - `%USERPROFILE%\.pypirc` with `username = __token__` and the token as the password.
+   - A token in the keyring.
+   - `TWINE_USERNAME` and `TWINE_PASSWORD` set.
+
+   The token must be scoped to the AutoMonkey project. You can't see this from the dry run, since `--dry-run` never authenticates. Only a real upload tests it.
+4. **Version not already on PyPI.** `https://pypi.org/pypi/AutoMonkey/<version>/json` should return 404. The script checks this itself and stops if the version exists.
+5. **Network access to pypi.org.**
+6. **Drive D:.** MICOMU's D: is the USB SSD that sometimes drops out. Check `Test-Path D:\ClaudeData` first. If it's missing, don't release from there, because the build and temp files would land on C:.
+7. **Dry run first.** `python publish_pypi.py --dry-run` should end with `twine check PASSED`.
+
+Then run the real `python publish_pypi.py`, then commit and push the `Bump version to X.Y.Z` change it makes.
+
+No background process, next task can be sent
+-------------------- 11.12.2026 10:14 end -------------------------------
+
+-------------------- 11.12.2026 10:02 start -----------------------------
+The dry run failed at the `twine check` step because `twine` isn't installed in `C:\Program Files\Python312`. The build itself worked: sdist and wheel for automonkey-0.4.7 were created in `dist/`. Nothing was uploaded and the version was not bumped.
+
+Installing it (`pip install -r requirements_dev.txt`, or just `pip install twine`) would fix it. I haven't done that. Do you want me to install it and re-run?
+
+I didn't check `dist/` or `build/` for tracked changes. The only modified files in `git status` are `claude_answers.md` and `tasklist.json`, which were already modified before I started.
+
+No background process, next task can be sent
+-------------------- 11.12.2026 10:02 end -------------------------------
+
+-------------------- 11.12.2026 09:54 start -----------------------------
+Yes, but it's no longer automatic. The GitHub Actions publish job was removed on 17.11.2026 when CI went local-only. `publish_pypi.py` in the repo root does its work now, and you run it by hand.
+
+- `python publish_pypi.py` reads the version from `pyproject.toml` and stops if that version is already on PyPI. It then builds the sdist and wheel, uploads them with twine, and bumps the patch version through `bump_version.py`. After that you commit the bump and push it.
+- `python publish_pypi.py --dry-run` builds and checks everything but doesn't upload or bump. The task log says a dry run of 0.4.7 passed `twine check`.
+- Uploading needs a PyPI API token for AutoMonkey (user `__token__`). It can sit in `~/.pypirc`, the keyring, or `TWINE_USERNAME` / `TWINE_PASSWORD`.
+- `make release` also works, but it only builds and uploads. It doesn't check PyPI first or bump the version.
+
+I haven't run a real upload, and I haven't checked whether a token is configured on this machine.
+
+Background process: none.
+
+No background process, next task can be sent
+-------------------- 11.12.2026 09:54 end -------------------------------
+
+-------------------- 11.12.2026 09:44 start -----------------------------
+N69 is not done. The Linux validation didn't run, because the Linux helper machine didn't respond.
+
+`wb helper --os linux` failed twice with "cassianmuteanu did not answer 'control' within 20 s". Nothing was tested or fixed on Linux. This Windows machine can't run AT-SPI, so I couldn't do it locally.
+
+I reopened N69 as `todo`, since it had been marked done before any work happened. I also committed and pushed the other session's pending changes (`claude_answers.md` log and the N69 status flip). The reopen commit was pushed too.
+
+Question: can you check that the Linux machine (cassianmuteanu) is online with its Workbench connected? Once it is, I'll resend the request. It covers the `save_sequence` selector and crop check, probe timing, `window_rect` and `window_at` on a GTK window and a Qt window, and the CyberMonkey open and run. If you have a Linux terminal you can use directly, say so and I'll give you the exact steps.
+
+No background process, next task can be sent
+-------------------- 11.12.2026 09:44 end -------------------------------
+
 -------------------- 11.12.2026 09:42 start -----------------------------
 N68 is done and pushed. A fresh `pip install` of AutoMonkey no longer pulls in a GPL/LGPL package that matters for closed use. The two GPL-tagged ones come in through pyautogui, and AutoMonkey never calls the features that use them.
 
