@@ -9,7 +9,7 @@
     python -m automonkey.ai controls "Notepad" [--all] [--depth N]
     python -m automonkey.ai history [N]
     python -m automonkey.ai save-sequence flow.json [--last N] [--since 14:05] [--include-failed] [--overwrite]
-                                                     (CyberMonkey sequence from what `do`/act ran)
+                                                     (forceRPA sequence from what `do`/act ran)
     python -m automonkey.ai replay tests/ui/*.amk      (exit code 1 if any script fails)
     python -m automonkey.ai replay a.amk --var OUT=docs/shots --json report.json --no-failure-shot
     python -m automonkey.ai capture shot.png --window "My App" [--pad 8]      (native-resolution PNG)
@@ -67,7 +67,7 @@ def main(argv=None):
     c.add_argument("--depth", type=int, default=None)
     h = sub.add_parser("history", help="scripts run today, as .amk text")
     h.add_argument("n", type=int, nargs="?", default=20)
-    sq = sub.add_parser("save-sequence", help="write what act ran as a CyberMonkey sequence (.json)")
+    sq = sub.add_parser("save-sequence", help="write what act ran as a forceRPA sequence (.json)")
     sq.add_argument("file")
     sq.add_argument("--last", type=int, default=None, metavar="N", help="only the last N act calls")
     sq.add_argument("--since", default=None, help="HH:MM[:SS] today, or YYYY-MM-DD[THH:MM[:SS]]")

@@ -33,7 +33,7 @@ every menu, button, link and field with its click point - go through ALL of them
 `tab_order N` checks keyboard navigation, `expect_*` steps turn a script into a check, and
 every script you run is recorded: `history` returns them ready to save as a .amk
 regression script, `replay` runs a saved one. `save_sequence` writes what act ran as a
-CyberMonkey sequence (control selectors and pictures of what each click hit), which a
+forceRPA sequence (control selectors and pictures of what each click hit), which a
 person reviews and replays without a model.
 
 Tips: use `url` instead of clicking the address bar; `launch` an app rather than
@@ -148,8 +148,8 @@ def history(n: int = 20) -> str:
 @mcp.tool()
 def save_sequence(path: str, last_n: int = None, since: str = None, include_failed: bool = False,
                   overwrite: bool = False) -> str:
-    """Save what `act` ran as a CyberMonkey sequence file (.json), so the workflow can be
-    reviewed in CyberMonkey (File > Open) and replayed with automonkey chain() without a model.
+    """Save what `act` ran as a forceRPA sequence file (.json), so the workflow can be
+    reviewed in forceRPA (File > Open) and replayed with automonkey chain() without a model.
 
     Each command becomes one step. Clicks become a control selector (window title + the
     control's type, name and automation id, recorded under the click while act ran) with a

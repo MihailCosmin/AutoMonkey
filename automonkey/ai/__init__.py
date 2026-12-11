@@ -56,7 +56,7 @@ def _record(script: str, ok: bool, log: list[str], view: screen.View | None = No
             steps: list[dict] | None = None):
     """Append every executed script to today's session log, so a script that found a bug
     can be copied into a regression file later (see `history` and `replay`), and turned into
-    a CyberMonkey sequence (`save_sequence`): each line also has the view its coordinates
+    a forceRPA sequence (`save_sequence`): each line also has the view its coordinates
     were in and, per step, what the step hit in screen pixels (window, control, crop)."""
     entry = {"time": time.strftime("%H:%M:%S"), "ok": ok, "script": script, "log": log}
     if view is not None:
@@ -132,7 +132,7 @@ def replay(path: str, screenshot_on_failure: bool = True,
 
 def save_sequence(path: str, last_n: int | None = None, since: str | None = None,
                   include_failed: bool = False, overwrite: bool = False) -> str:
-    """Write what `act` ran (the session log) as a CyberMonkey sequence file; see sequence.py."""
+    """Write what `act` ran (the session log) as a forceRPA sequence file; see sequence.py."""
     from . import sequence
     return sequence.save(path, last_n=last_n, since=since, include_failed=include_failed, overwrite=overwrite)
 

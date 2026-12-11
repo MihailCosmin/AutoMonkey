@@ -85,7 +85,7 @@ that reproduce a bug into a regression file (add expect_* checks), then `replay`
 
 ### `save_sequence(path: str, last_n: int = None, since: str = None, include_failed: bool = False, overwrite: bool = False)`
 
-Write what `act` ran as a CyberMonkey sequence (.json) that a person reviews (CyberMonkey
+Write what `act` ran as a forceRPA sequence (.json) that a person reviews (forceRPA
 File > Open) and replays without a model. Clicks become control selectors (the control under
 the click, recorded while act ran) with a picture of the screen there as image target
 (`images/` next to the file); coordinates relative to the window only when neither exists.
@@ -152,7 +152,7 @@ Command line for agents that only have a shell (one command = act + screenshot).
     python -m automonkey.ai read [X Y W H]
     python -m automonkey.ai controls "Notepad" [--all] [--depth N]
     python -m automonkey.ai history [N]
-    python -m automonkey.ai save-sequence flow.json [--last N] [--since 14:05]   (CyberMonkey sequence)
+    python -m automonkey.ai save-sequence flow.json [--last N] [--since 14:05]   (forceRPA sequence)
     python -m automonkey.ai replay tests/ui/*.amk      (exit code 1 if any script fails)
 
 Screenshots are written to --out (default: $AUTOMONKEY_AI_OUT or

@@ -1,4 +1,4 @@
-"""save_sequence (AutoMonkey-N65): what act ran -> a CyberMonkey sequence file.
+"""save_sequence (AutoMonkey-N65): what act ran -> a forceRPA sequence file.
 
 No screen is used: probing is faked, and the converter works on session log entries."""
 import datetime
@@ -179,7 +179,7 @@ def test_click_on_a_named_control_is_a_selector_with_the_crop(crop_file):
     assert step["wait"] == 0.8
     assert "review" not in step and step["agent_line"] == "click 65 107"
     assert "Button 'Save'" in step["note"]
-    assert r.doc["format"] == "cybermonkey" and r.doc["version"] == 1
+    assert r.doc["format"] == "forcerpa" and r.doc["version"] == 1
     assert r.doc["source"]["tool"] == "automonkey-mcp"
     assert r.images[0][1] == "images/step1_Save.png"
 

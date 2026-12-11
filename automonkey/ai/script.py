@@ -92,7 +92,7 @@ class _State:
 _state = _State()
 
 # One record per step of the last run(): {"n", "line", "ok", "result", "secs"[, "finally"][, "hit"]}.
-# act() writes them into the session log; save_sequence turns them into a CyberMonkey file.
+# act() writes them into the session log; save_sequence turns them into a forceRPA file.
 step_records: list[dict] = []
 
 

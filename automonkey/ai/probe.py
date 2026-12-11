@@ -1,5 +1,5 @@
 """What an `act` step hit, remembered while it runs, so `save_sequence` can write it as a
-CyberMonkey sequence with targets that survive a moved window (AutoMonkey-N65).
+forceRPA sequence with targets that survive a moved window (AutoMonkey-N65).
 
 For a click: the top-level window and the control under the point (UI Automation on
 Windows, AT-SPI on Linux) and a crop of the full-resolution screen around it, taken BEFORE

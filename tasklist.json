@@ -685,6 +685,17 @@
       "short": "Open the Linux-saved flow in CyberMonkey (File > Open) and Run it",
       "details": "Continues AutoMonkey-N69 step 3. CyberMonkey is not on this Windows machine and needs a Linux desktop with the flow saved by python -m automonkey.ai save-sequence (gnome-calculator, selector + crop per click). Linux helper machine was unreachable (cassianmuteanu did not answer control within 20 s) on 11.12.2026; N69 was validated in a WSL Xvfb+openbox session instead.",
       "done": null
+    },
+    {
+      "id": "AutoMonkey-N71",
+      "section": "rework",
+      "status": "done",
+      "group": "forceRPA",
+      "model": "haiku",
+      "effort": "low",
+      "short": "Follow the rename of CyberMonkey to forceRPA: save_sequence marker, docs, help texts",
+      "details": "CyberMonkey was renamed forceRPA on 11.12.2026 (forceRPA-N101; github.com/MihailCosmin/forceRPA). Done 11.12.2026: save_sequence writes format \"forcerpa\" (forceRPA still reads \"cybermonkey\"); README, docstrings, CLI help, MCP tool texts, skills/visual-testing reference and tests say forceRPA; README notes that CyberMonkey builds read only the old marker. HISTORY.rst and claude_answers.md left as history. Verified: tests/test_sequence.py 24 passed. Not released: the next PyPI release carries it.",
+      "done": "2026-12-11T11:55:54"
     }
   ]
 }

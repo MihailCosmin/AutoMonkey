@@ -1,8 +1,8 @@
-"""Write what `act` ran as a CyberMonkey sequence file (AutoMonkey-N65).
+"""Write what `act` ran as a forceRPA sequence file (AutoMonkey-N65).
 
-CyberMonkey (a desktop automation editor) replays sequences with automonkey `chain()` only:
-no model calls. Its file format is "cybermonkey" version 1 (CyberMonkey docs/file-format.md),
-its agent keys (`source`, `note`, `review`, `agent_line`) are described in CyberMonkey
+forceRPA (a desktop automation editor) replays sequences with automonkey `chain()` only:
+no model calls. Its file format is "forcerpa" version 1 (forceRPA docs/file-format.md),
+its agent keys (`source`, `note`, `review`, `agent_line`) are described in forceRPA
 docs/agent-bridge.md. This module reads the session log that `act` writes
 (~/.cache/automonkey/sessions/<date>.jsonl) and turns each command into one chain() step.
 
@@ -586,7 +586,7 @@ class _Converter:
 
 
 def convert(entries: list[dict], include_failed: bool = False, image_folder: str = "images") -> Result:
-    """A CyberMonkey document from session log entries (oldest first)."""
+    """A forceRPA document from session log entries (oldest first)."""
     conv = _Converter(image_folder)
     used = []
     for e in entries:
@@ -607,7 +607,7 @@ def convert(entries: list[dict], include_failed: bool = False, image_folder: str
         views = [e["view"] for _l, e in used if isinstance(e.get("view"), dict)]
         if views:
             source["view"] = views[0]
-    doc = {"format": "cybermonkey", "version": 1, "source": source}
+    doc = {"format": "forcerpa", "version": 1, "source": source}
     if conv.variables:
         doc["version"] = 3
         doc["variables"] = [{"name": n, "value": "", "param": True} for n in sorted(conv.variables)]
@@ -667,12 +667,12 @@ def save(path: str, last_n: int | None = None, since: str | None = None, include
              + (f" ({used[0]} .. {used[-1]})" if used else "")
              + (f", {len(result.images)} image(s) in {os.path.join(os.path.dirname(out), 'images')}"
                 if result.images else "")
-             + f", CyberMonkey format version {result.doc['version']}."]
+             + f", forceRPA format version {result.doc['version']}."]
     if result.review:
         lines.append(f"{len(result.review)} step(s) marked for review:")
         lines.extend("  " + r for r in result.review)
     if result.skipped:
         lines.append("not converted:")
         lines.extend("  " + s for s in result.skipped)
-    lines.append("Open it in CyberMonkey (File > Open) to review, debug and replay it.")
+    lines.append("Open it in forceRPA (File > Open) to review, debug and replay it.")
     return "\n".join(lines)

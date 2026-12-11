@@ -509,7 +509,7 @@ The MCP server in `automonkey/ai/mcp_server.py` gives Claude these tools:
 - `controls`: list a window's controls with their click points (Windows, UI Automation).
 - `find_text` (active window) and `read_text` (screen or region): first the Text interface of the window's text controls (AT-SPI on Linux, UI Automation TextPattern on Windows, `automonkey/ai/texttree.py`), OCR when no control has the text. `wait_text`, `click_text` and `expect_text` do the same.
 - `history`: the scripts Claude ran today; `replay`: run a saved `.amk` script.
-- `save_sequence`: write what `act` ran as a CyberMonkey sequence (see below).
+- `save_sequence`: write what `act` ran as a forceRPA sequence (see below).
 
 ## The visual-testing skill
 
@@ -559,13 +559,14 @@ Run them with `python -m automonkey.ai replay tests/ui/*.amk tests/ui/bugs/*.amk
 code is 1 if any script fails, and a `<name>.failure.png` screenshot is saved next to a
 failing script.
 
-## Sequences for CyberMonkey (`save_sequence`)
+## Sequences for forceRPA (`save_sequence`)
 
 Once Claude has worked out a workflow with `act`, `save_sequence(path, last_n=None, since=None)`
 (CLI: `python -m automonkey.ai save-sequence flow.json [--last N] [--since 14:05]`) writes it as
-a CyberMonkey sequence (format `cybermonkey`, version 1; version 3 when a step uses `${NAME}`).
-CyberMonkey opens it (File > Open); a person reviews it there and replays it with automonkey
-`chain()` only, with no model calls.
+a forceRPA sequence (format `forcerpa`, version 1; version 3 when a step uses `${NAME}`).
+forceRPA opens it (File > Open); a person reviews it there and replays it with automonkey
+`chain()` only, with no model calls. (forceRPA was called CyberMonkey until 11.12.2026; it still reads
+files marked `cybermonkey`, but CyberMonkey builds read only that marker, not `forcerpa`.)
 
 While `act` runs a click (`click`, `dclick`, `rclick`, `click_text`, `click_image`,
 `click_control`), it records in screen pixels what the click is about to hit
@@ -601,7 +602,7 @@ Every step has `agent_line` (the command) and usually a `note`; steps a person m
 are left out (`include_failed` keeps their steps before the failure). The file is not
 overwritten without `overwrite`, and a different picture of the same name in `images/` is never
 replaced (the new one gets `_2`). Code: `automonkey/ai/sequence.py`; tests:
-`tests/test_sequence.py`. CyberMonkey's side: its `docs/agent-bridge.md` and `docs/file-format.md`.
+`tests/test_sequence.py`. forceRPA's side: its `docs/agent-bridge.md` and `docs/file-format.md`.
 
 ## Screenshots, control boxes and video for user manuals
 
