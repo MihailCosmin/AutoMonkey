@@ -12,7 +12,7 @@ elif platform == "linux":
     def startfile(file):
         call(["xdg-open", file])
 
-from clipboard import paste
+from pyperclip import paste
 
 from pyautogui import click  # It is used
 from pyautogui import moveTo  # It is used

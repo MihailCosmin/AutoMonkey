@@ -1,9 +1,8 @@
 from time import sleep, monotonic
 
-from clipboard import copy as copy1
-from pyperclip import copy as copy2
+from pyperclip import copy as copy1
 
-from clipboard import paste
+from pyperclip import paste
 
 from pyautogui import click
 from pyautogui import moveTo
@@ -17,15 +16,15 @@ from .img_funcs import is_on_screen
 from .exceptions import AutoMonkeyCancelled, AutoMonkeyTimeout
 
 def copy(text: str):
-    """Copy text to clipboard using two functions, falling back to the next one on
-    failure - e.g. pyperclip's auto-detected "gtk" backend raises AttributeError
+    """Copy text to the clipboard with pyperclip, swallowing a failing backend
+    (e.g. pyperclip's auto-detected "gtk" backend raises AttributeError
     (not ImportError, so pyperclip's own guard doesn't catch it) once gi.repository
-    has been imported in-process, which the AT-SPI backend (atspi_funcs.py) does.
+    has been imported in-process, which the AT-SPI backend (atspi_funcs.py) does).
 
     Args:
         text (str): text to be copied to clipboard
     """
-    for copy_fn in (copy1, copy2):
+    for copy_fn in (copy1,):
         try:
             copy_fn(text)
         except Exception:  # pylint: disable=broad-except

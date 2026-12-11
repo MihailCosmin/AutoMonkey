@@ -3,6 +3,7 @@ include CONTRIBUTING.rst
 include HISTORY.rst
 include LICENSE
 include NOTICE
+include THIRD_PARTY_LICENSES.md
 include README.rst
 include README.md
 include requirements.txt

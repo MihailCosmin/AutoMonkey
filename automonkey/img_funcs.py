@@ -15,8 +15,7 @@ except ImportError:  # older pyautogui: no such name, never raised
         pass
 from pytesseract import image_to_string
 
-from clipboard import copy as copy1
-from pyperclip import copy as copy2
+from pyperclip import copy as copy1
 
 try:
     from PIL import Image
@@ -40,7 +39,6 @@ def copy(text: str):
         text (str): text to be copied to clipboard
     """
     copy1(text)
-    copy2(text)
 
 def _add_ext(filename: str) -> str:
     """Adds extension to an image filename if missing
@@ -261,7 +259,7 @@ def count_img(needle: str, haystack: str = None) -> int:
 
     need = imread(needle)
 
-    res = cv2.cv2.matchTemplate(hay, need, cv2.cv2.TM_CCOEFF_NORMED)
+    res = cv2.matchTemplate(hay, need, cv2.TM_CCOEFF_NORMED)
 
     threshold = .9  # 9 is more precise. 8 gives some false positives
     loc = where(res >= threshold)

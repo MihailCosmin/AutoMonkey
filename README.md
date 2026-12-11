@@ -28,12 +28,11 @@ pip install git+https://github.com/MihailCosmin/AutoMonkey
 #### Other dependencies:
 - PyScreeze
 - pyperclip
-- clipboard
 - keyboard
 - screeninfo
 - pywin32 (Windows only)
 - pillow
-- opencv-python
+- opencv-python-headless (no Qt; its wheel bundles FFmpeg, which is LGPL)
 - numpy
 - pytesseract
 - <a href="https://github.com/pywinauto/pywinauto">pywinauto</a> (Windows only, for the control actions)
