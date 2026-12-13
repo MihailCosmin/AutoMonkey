@@ -29,6 +29,7 @@ import pyautogui
 from PIL import Image
 
 from . import controls, screen, windows
+from .. import wayland
 
 
 class CaptureError(Exception):
@@ -41,6 +42,8 @@ def grab_rect(x: int, y: int, w: int, h: int) -> Image.Image:
     """Native-resolution RGB picture of a screen rectangle (physical pixels, any monitor)."""
     if w <= 0 or h <= 0:
         raise CaptureError(f"empty rectangle {w}x{h}")
+    if wayland.active():
+        return wayland.portal().screenshot((x, y, w, h))
     if screen.session_type() == "wayland":
         if not shutil.which("grim"):
             raise CaptureError("Wayland capture needs grim")

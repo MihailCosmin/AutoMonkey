@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -45,6 +46,9 @@ import time
 
 import pyautogui
 
+from . import wayland
+
+_CLIPBOARD_PAUSE = 0.2  # Wayland: until the other program sees the new text, and until it has read it
 _TEXT_KEYS = {"\n": "enter", "\t": "tab"}
 
 KEY_STYLES = ("auto", "scancode", "vk")
@@ -446,7 +450,34 @@ else:
 
     def write(text: str, interval: float = 0.01, mode: str | None = None):
         """Type `text`; pyautogui can't type non-ASCII (e.g. ă, ș), so that is pasted."""
-        if shutil.which("xdotool") and os.environ.get("DISPLAY"):
+        if sys.platform == "darwin":
+            from . import macos
+            for ch in text.replace("\r\n", "\n").replace("\r", "\n"):
+                pyautogui.failSafeCheck()
+                if ch in _TEXT_KEYS:
+                    pyautogui.press(_TEXT_KEYS[ch], _pause=False)
+                else:
+                    macos.require("accessibility")
+                    macos.type_char(ch)
+                time.sleep(interval)
+            time.sleep(pyautogui.PAUSE)
+        elif wayland.active():
+            # by the name of each character, whatever the layout; the desktop drops what no key of the layout has, so that is pasted
+            for part in re.split("([\n\t])", text.replace("\r\n", "\n").replace("\r", "\n")):
+                pyautogui.failSafeCheck()
+                if not part.isascii():
+                    import pyperclip
+                    pyperclip.copy(part)
+                    time.sleep(_CLIPBOARD_PAUSE)
+                    pyautogui.hotkey("ctrl", "v")
+                    time.sleep(_CLIPBOARD_PAUSE)
+                    continue
+                for ch in part:
+                    pyautogui.failSafeCheck()
+                    wayland.portal().type(ch)
+                    time.sleep(interval)
+            time.sleep(pyautogui.PAUSE)
+        elif shutil.which("xdotool") and os.environ.get("DISPLAY"):
             # pyautogui sends US-layout key codes: '/' comes out as '7' on a German layout; xdotool follows the layout
             subprocess.run(["xdotool", "type", "--delay", str(max(int(interval * 1000), 1)), "--", text], check=True)
         elif text.isascii():

@@ -3,7 +3,8 @@ their display scale. Physical pixels throughout (the process is per-monitor DPI 
 automonkey/__init__.py), the same coordinates as screenshots and mouse clicks.
 
 Windows uses pywinauto/ctypes, Linux uses X11 (wmctrl/xwininfo, AT-SPI when those tools are
-missing; see docs/linux_atspi.md).
+missing; see docs/linux_atspi.md). On Wayland only the windows of X11 programs (XWayland)
+have a known place; see docs/wayland.md.
 """
 import re
 import shutil
@@ -11,6 +12,8 @@ import sys
 import time
 
 from screeninfo import get_monitors
+
+from . import wayland
 
 
 def _windows_rect_of(hwnd):
@@ -30,6 +33,8 @@ def _x11_windows():
     when the window manager publishes its stacking order. None when wmctrl/xdotool are missing
     or there is no X11 display. GTK4 apps report AT-SPI window extents relative to their own
     window (always at 0,0, seen with gnome-calculator on X11), so X11 is the position source."""
+    if wayland.is_session():
+        return wayland.x11_windows()
     if not (shutil.which("wmctrl") and shutil.which("xdotool")):
         return None
     from .ai import windows as _w
@@ -46,10 +51,23 @@ def _x11_windows():
     return [(w["title"], (w["x"], w["y"], w["x"] + w["w"], w["y"] + w["h"])) for w in wins]
 
 
+def _raise_if_native(funcs, window):
+    """Wayland: say that a window is there but nobody is told where, instead of waiting for it."""
+    try:
+        found = funcs._safe_name(funcs.get_window(window, timeout=0))  # pylint: disable=protected-access
+    except Exception:  # pylint: disable=broad-except  no such window, or no AT-SPI
+        return
+    raise wayland.PositionUnknown(
+        f"the position of {found!r} is not known: Wayland tells it to no program. Start the program on X11 "
+        "(GDK_BACKEND=x11, QT_QPA_PLATFORM=xcb, --ozone-platform=x11), or use an image, a text or a control instead of a "
+        "place in the window")
+
+
 def window_rect(window, timeout: float = 0, backend: str = None):
     """Screen rectangle (left, top, right, bottom) of the first visible top-level window
     whose title matches `window` (regex, anywhere in the title, like get_window), or None
-    when there is none within `timeout` seconds (0 = look once)."""
+    when there is none within `timeout` seconds (0 = look once). Raises wayland.PositionUnknown for
+    the window of a native Wayland program."""
     if sys.platform == "win32":
         from . import pywinauto_funcs as funcs
         kw = {"backend": backend} if backend else {}
@@ -59,7 +77,7 @@ def window_rect(window, timeout: float = 0, backend: str = None):
         except Exception:  # pylint: disable=broad-except  # not found, or it went away
             return None
         return r.left, r.top, r.right, r.bottom
-    if sys.platform.startswith("linux"):
+    if sys.platform == "darwin" or sys.platform.startswith("linux"):
         from . import atspi_funcs as funcs
         deadline = time.monotonic() + timeout
         while True:
@@ -68,6 +86,8 @@ def window_rect(window, timeout: float = 0, backend: str = None):
                 for title, rect in reversed(x11):  # topmost first
                     if re.search(window, title):
                         return rect
+                if wayland.is_session():
+                    _raise_if_native(funcs, window)
             else:
                 try:
                     win = funcs.get_window(window, timeout=0)
@@ -98,6 +118,12 @@ def window_at(x: int, y: int):
         buf = ctypes.create_unicode_buffer(512)
         user32.GetWindowTextW(hwnd, buf, 512)
         return buf.value, _windows_rect_of(hwnd)
+    if sys.platform == "darwin":
+        from . import macos
+        for title, (l, t, r, b), _pid in macos.windows():  # topmost first
+            if l <= x < r and t <= y < b:
+                return title, (l, t, r, b)
+        return None
     if sys.platform.startswith("linux"):
         x11 = _x11_windows()
         if x11 is not None:

@@ -2,7 +2,8 @@
 
 Mirrors the public functions and signatures of pywinauto_funcs.py so a `chain` script
 using the control actions (click_control, type_in_control, ...) runs on both Windows
-and Linux unchanged. See docs/linux_atspi.md for the implementation notes and the
+and Linux unchanged; on macOS the same code works on the Accessibility API (macos.py, never
+tried on a Mac yet). See docs/linux_atspi.md for the implementation notes and the
 known limits (Qt/Chrome/Electron accessibility flags, Wayland mouse-click fallback, ...).
 
 Every function takes:
@@ -36,6 +37,8 @@ from .key_funcs import write
 from .key_funcs import press
 from .key_funcs import hotkey as keys2
 from .utils import copy
+from .utils import SHORTCUT_KEY
+from . import wayland
 
 _VALID_BACKENDS = ("atspi", None)
 
@@ -136,17 +139,15 @@ def _check_accessibility_enabled():
 
 
 def _atspi():
-    """Lazily import gi.repository.Atspi, with a clear error if it is missing or if this
-    is macOS (not implemented there yet). Also runs the one-time environment checks
+    """Lazily import gi.repository.Atspi, with a clear error if it is missing; on macOS the
+    Accessibility API behind the same interface (macos.Atspi). Also runs the one-time environment checks
     above before returning, so every public function gets a clear, safe error/warning
     up front instead of either a confusing "not found" or - far worse - a process abort
     the first time something actually calls into Atspi against a dead bus."""
     if sys.platform == "darwin":
-        raise NotImplementedError(
-            "Control actions are not implemented on macOS yet. They are available on "
-            "Windows (backend='uia'/'win32', pywinauto_funcs.py) and Linux "
-            "(backend='atspi', this module)."
-        )
+        from . import macos  # pylint: disable=import-outside-toplevel
+        macos.require("accessibility")
+        return macos.Atspi
     try:
         import gi  # pylint: disable=import-outside-toplevel
         gi.require_version("Atspi", "2.0")
@@ -476,6 +477,9 @@ def _grab_focus(Atspi, ctrl):
             return
     except Exception:  # pylint: disable=broad-except
         pass
+    if _is_wayland_session() and not _has_place(ctrl):
+        _tab_to(Atspi, ctrl)
+        return
     try:
         _click_at_extents(Atspi, ctrl, "left", False)
     except Exception as err:  # pylint: disable=broad-except
@@ -483,6 +487,42 @@ def _grab_focus(Atspi, ctrl):
             f"Could not focus {_safe_name(ctrl)!r} ({_safe_role_name(ctrl)}): "
             f"grab_focus() failed and the click-to-focus fallback also failed ({err})."
         ) from err
+
+
+def _top_level(ctrl):
+    top = ctrl
+    while (parent := top.get_parent()) is not None and parent.get_role_name() not in ("application", "desktop frame"):
+        top = parent
+    return top
+
+
+def _tab_to(Atspi, ctrl, most: int = 100):
+    """Move the focus to a control with the Tab key, for native Wayland windows: the mouse cannot
+    be aimed there, and GTK 4 refuses grab_focus(). The window has to be the active one."""
+    states = Atspi.StateType
+
+    def has(node, state):
+        try:
+            return node.get_state_set().contains(state)
+        except Exception:  # pylint: disable=broad-except
+            return False
+
+    top, what = _top_level(ctrl), f"{_safe_name(ctrl)!r} ({_safe_role_name(ctrl)})"
+    if has(ctrl, states.FOCUSED):
+        return
+    end = time.monotonic() + 1.0
+    while not has(top, states.ACTIVE) and time.monotonic() < end:  # it has just opened
+        time.sleep(0.1)
+    if not wayland.active() or not has(top, states.ACTIVE):
+        raise ValueError(f"Could not focus {what}: on Wayland the window {_safe_name(top)!r} has to be the active one")
+    for _ in range(most):
+        now = _find_all(top, lambda node: has(node, states.FOCUSED))
+        # Tab writes a tab into a text of several lines; Ctrl+Tab leaves it
+        keys2(*(("ctrl", "tab") if now and has(now[-1], states.MULTI_LINE) else ("tab",)))
+        time.sleep(0.1)
+        if has(ctrl, states.FOCUSED):
+            return
+    raise ValueError(f"Could not focus {what}: {most} Tab keys did not get there")
 
 
 def _build_role_to_control_type(Atspi) -> dict:
@@ -560,7 +600,39 @@ def _send_key_syntax(text: str, pause: float):
 def _is_wayland_session() -> bool:
     """Coarse, session-wide check (not per-window) - good enough for the documented
     "Wayland: screen coordinates / mouse clicks don't work" limitation."""
-    return bool(os.environ.get("WAYLAND_DISPLAY")) and os.environ.get("XDG_SESSION_TYPE", "").lower() != "x11"
+    return wayland.is_session()
+
+
+def _has_place(ctrl) -> bool:
+    """Wayland: whether the screen position AT-SPI gives for a control is one. It is for X11
+    (XWayland) programs; native ones only know where the control is inside their window."""
+    if not wayland.active():
+        return False
+    try:
+        title = _safe_name(_top_level(ctrl))
+    except Exception:  # pylint: disable=broad-except
+        return False
+    return bool(title) and any(title == name for name, _rect in wayland.x11_windows())
+
+
+def _act_without_mouse(Atspi, ctrl, button: str, double: bool):
+    """click_control in a native Wayland window, where the mouse cannot be aimed at a control."""
+    if button == "left" and not double:
+        warnings.warn(
+            "the place of a control in a native Wayland window is not known; running its AT-SPI action "
+            "(invoke=True) instead of a mouse click.",
+            stacklevel=3,
+        )
+        _invoke(Atspi, ctrl)
+        return
+    if button == "right" and not double and wayland.active():
+        _grab_focus(Atspi, ctrl)
+        press("apps")  # the menu key opens the same menu
+        return
+    raise NotImplementedError(
+        f"{'double' if double else button} click on a control of a native Wayland window: its place on the screen is not "
+        "known. Start the program on X11 (GDK_BACKEND=x11, QT_QPA_PLATFORM=xcb), or click an image or a text instead."
+    )
 
 
 def _atspi_rect(acc):
@@ -582,6 +654,9 @@ def _click_at_extents(Atspi, ctrl, button: str, double: bool):
             "Try click_control(invoke=True) instead."
         ) from err
     x, y = extents.x + extents.width // 2, extents.y + extents.height // 2
+    if wayland.active():  # the desktop's coordinates
+        factor = wayland.portal().scale
+        x, y = round(x * factor), round(y * factor)
     clicks = 2 if double else 1
     pyautogui.click(x, y, clicks=clicks, button=button)
 
@@ -726,6 +801,9 @@ def start_app(command: str, backend: str = "atspi", timeout: float = 10):
         LookupError: if the app does not appear on the AT-SPI bus within timeout.
     """
     Atspi = _prepare(backend)
+    if sys.platform == "darwin":
+        from . import macos  # pylint: disable=import-outside-toplevel
+        return macos.start_app(command if isinstance(command, str) else shlex.join(command), timeout)
     args = shlex.split(command) if isinstance(command, str) else command
     # Detached: inheriting the caller's stdin/stdout/stderr/session would make the app's
     # own lifetime hold those pipes open - e.g. a caller piping/capturing a script's
@@ -776,13 +854,8 @@ def click_control(window, control=None, button: str = "left", double: bool = Fal
     if invoke:
         _invoke(Atspi, ctrl)
         return
-    if _is_wayland_session():
-        warnings.warn(
-            "click_control(invoke=False) needs screen coordinates, which don't work "
-            "reliably on Wayland; falling back to invoke=True (the AT-SPI action) instead.",
-            stacklevel=2,
-        )
-        _invoke(Atspi, ctrl)
+    if _is_wayland_session() and not _has_place(ctrl):
+        _act_without_mouse(Atspi, ctrl, button, double)
         return
     _click_at_extents(Atspi, ctrl, button, double)
 
@@ -841,8 +914,15 @@ def set_control_text(window, control=None, text: str = "", backend: str = "atspi
         return
     # EditableText not supported (or failed): fall back to select-all + type over it.
     _grab_focus(Atspi, ctrl)
-    keys2("ctrl", "a")
+    keys2(SHORTCUT_KEY, "a")
     write(text)
+
+
+def _is_text(ctrl) -> bool:
+    """Whether the control has the Text interface (newer AT-SPI bindings have no is_text())."""
+    if hasattr(ctrl, "is_text"):
+        return bool(ctrl.is_text())
+    return ctrl.get_text_iface() is not None
 
 
 def get_control_text(window, control=None, backend: str = "atspi", timeout: float = 10) -> str:
@@ -861,7 +941,7 @@ def get_control_text(window, control=None, backend: str = "atspi", timeout: floa
     ctrl = get_control(window, control, backend, timeout)
     text = None
     try:
-        if ctrl.is_text():
+        if _is_text(ctrl):
             count = ctrl.get_character_count()
             text = Atspi.Text.get_text(ctrl, 0, count) if count else ""
     except Exception:  # pylint: disable=broad-except
@@ -914,6 +994,12 @@ def select_item(window, control, item, backend: str = "atspi", timeout: float = 
     """
     Atspi = _prepare(backend)
     ctrl = get_control(window, control, backend, timeout)
+
+    if sys.platform == "darwin" and ctrl.get_role() == Atspi.Role.COMBO_BOX and not ctrl.get_child_count():
+        _do_action_named(Atspi, ctrl, _EXPAND_ACTION_NAMES)  # a pop-up button has its menu only while it is open
+        end = time.monotonic() + 2
+        while not ctrl.get_child_count() and time.monotonic() < end:
+            time.sleep(0.1)
 
     # A GTK combo box's selectable items live inside a nested popup with role "menu";
     # other Selection-capable widgets (list, tabs) expose them directly as children -
@@ -991,6 +1077,10 @@ def check_control(window, control, checked: bool = True, backend: str = "atspi",
     if is_checked == checked:
         return
     if not _do_action_named(Atspi, ctrl, _TOGGLE_ACTION_NAMES):
+        if wayland.active() and not _has_place(ctrl):  # GTK 4 check boxes have no action
+            _grab_focus(Atspi, ctrl)
+            press("space")
+            return
         raise ValueError(
             f"{_safe_name(ctrl)!r} ({_safe_role_name(ctrl)}) has no AT-SPI action to toggle it."
         )

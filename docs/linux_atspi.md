@@ -15,7 +15,8 @@ pywinauto itself has no released Linux backend, so we write our own thin layer.
 Known limits:
 - Apps must expose accessibility (GTK, GNOME, LibreOffice, Firefox: yes; Qt: needs `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`;
   Chrome/Electron: needs `--force-renderer-accessibility`; self-drawn UIs: no).
-- Wayland: tree reading and AT-SPI actions work; screen coordinates, mouse clicks on controls and raising windows do not.
+- Wayland: see [wayland.md](wayland.md). On GNOME and KDE Plasma the desktop portal gives mouse, keyboard and screen (N72); the findings below
+  about input that only reaches XWayland describe desktops without it.
 - PyGObject usually comes from the distro (`python3-gi`, `gir1.2-atspi-2.0`), not from pip.
 
 ## 1. Research and setup

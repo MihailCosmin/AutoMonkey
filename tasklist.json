@@ -696,6 +696,39 @@
       "short": "Follow the rename of CyberMonkey to forceRPA: save_sequence marker, docs, help texts",
       "details": "CyberMonkey was renamed forceRPA on 11.12.2026 (forceRPA-N101; github.com/MihailCosmin/forceRPA). Done 11.12.2026: save_sequence writes format \"forcerpa\" (forceRPA still reads \"cybermonkey\"); README, docstrings, CLI help, MCP tool texts, skills/visual-testing reference and tests say forceRPA; README notes that CyberMonkey builds read only the old marker. HISTORY.rst and claude_answers.md left as history. Verified: tests/test_sequence.py 24 passed. Not released: the next PyPI release carries it.",
       "done": "2026-12-11T11:55:54"
+    },
+    {
+      "id": "AutoMonkey-N72",
+      "section": "main",
+      "status": "done",
+      "group": "",
+      "model": "opus",
+      "effort": "high",
+      "short": "Wayland (desktop portal) and macOS (Accessibility API) backends for forceRPA",
+      "details": "Asked by forceRPA-N99; the user agreed on 13.12.2026 (no PyPI release without asking again). Done 13.12.2026: automonkey/wayland.py (RemoteDesktop portal + PipeWire pictures under pyautogui, pyscreeze and screeninfo; docs/wayland.md) and automonkey/macos.py (docs/macos.md), controls on both, get_control_text fixed for newer AT-SPI. Verified: on a real headless GNOME 46 Wayland session (WSL, Ubuntu 24.04) clicks, typing with accents, images, OCR, controls in GTK 3/4 windows, two monitors at 100/150/200 %, refusal, revoked session, GNOME's stop button; unit tests on Windows, Wayland and Xvfb. macOS only against stand-ins. Not released to PyPI. Left: see AutoMonkey-N73 (KDE) and AutoMonkey-N74 (a real Mac).",
+      "done": "2026-12-13T20:10:18"
+    },
+    {
+      "id": "AutoMonkey-N73",
+      "section": "validation",
+      "status": "todo",
+      "group": "",
+      "model": "sonnet",
+      "effort": "medium",
+      "short": "Try the Wayland portal on KDE Plasma",
+      "details": "Continues AutoMonkey-N72, which was tried on GNOME 46 only. KWin runs without a screen (kwin_wayland --virtual) with xdg-desktop-portal-kde, for example in a throwaway WSL distro as N72 did with gnome-shell --headless. Check: the question and its token, clicks at scale 1, 1.5 and 2 and with two monitors (KDE takes logical coordinates, GNOME pixels: Portal.move), typing, pictures, the stop button. Run tests/test_wayland.py with AUTOMONKEY_WAYLAND_INTEGRATION=1.",
+      "done": null
+    },
+    {
+      "id": "AutoMonkey-N74",
+      "section": "validation",
+      "status": "todo",
+      "group": "",
+      "model": "opus",
+      "effort": "medium",
+      "short": "Try the macOS part on a real Mac",
+      "details": "Continues AutoMonkey-N72: automonkey/macos.py was written without a Mac and tested against stand-ins. Needs a Mac (docs/macos.md): permissions, screenshots on a Retina display and on two displays, typing, window_rect, the control actions on TextEdit and Safari, start_app. The user has no Mac (13.12.2026).",
+      "done": null
     }
   ]
 }

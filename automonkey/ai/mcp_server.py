@@ -102,7 +102,7 @@ def windows() -> str:
 @mcp.tool()
 def list_controls(window: str, depth: int = None) -> str:
     """List a window's controls via the OS accessibility tree (pywinauto on Windows,
-    AT-SPI on Linux; not implemented on macOS yet) - role, name and the dict to pass as
+    AT-SPI on Linux; the Accessibility API on macOS, untested) - role, name and the dict to pass as
     `control` to click/type/etc. Use this instead of screenshots/OCR when the app exposes
     an accessibility tree (most GTK/Qt/native apps do; Electron needs
     --force-renderer-accessibility, canvas-drawn UIs don't expose one at all).

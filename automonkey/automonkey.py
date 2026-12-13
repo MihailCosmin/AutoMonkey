@@ -11,6 +11,10 @@ elif platform == "linux":
     from subprocess import call
     def startfile(file):
         call(["xdg-open", file])
+elif platform == "darwin":
+    from subprocess import call
+    def startfile(file):
+        call(["open", file])
 
 from pyperclip import paste
 
@@ -104,7 +108,7 @@ if platform == "win32":
     from .pywinauto_funcs import wait_control
     from .pywinauto_funcs import control_exists
     from .pywinauto_funcs import list_controls
-else:  # linux: real AT-SPI backend; macOS: importable, raises NotImplementedError when used
+else:  # linux: AT-SPI; macOS: the Accessibility API behind the same interface (macos.py)
     from .atspi_funcs import get_window
     from .atspi_funcs import get_control
     from .atspi_funcs import start_app
@@ -368,7 +372,7 @@ def chain(*steps: dict, debug=False, cancel=None):
         6. For the app functions (start, close, minimize, maximize, restore, focus) you need to provide the title of the window.add()
            You can also use regex to match the title.
         7. The control actions (click_control, type_in_control, ...) use pywinauto on Windows
-           and AT-SPI on Linux (see docs/linux_atspi.md; macOS not implemented yet).
+           and AT-SPI on Linux (see docs/linux_atspi.md; macOS: docs/macos.md).
            The target is a tuple of arguments (window, control, ...) or a dict of keyword arguments:
                dict(click_control=("Notepad", "File")),
                dict(type_in_control=dict(window="Notepad", control={"control_type": "Document"}, text="hi")),

@@ -58,4 +58,9 @@ def _dpi_aware():
 _default_display_env()
 _dpi_aware()
 
+from . import wayland
+wayland.install()  # before anything else imports pyautogui; asks for nothing yet
+from . import macos
+macos.install()
+
 from .automonkey import *

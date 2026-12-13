@@ -1,3 +1,4 @@
+from sys import platform
 from time import sleep, monotonic
 
 from pyperclip import copy as copy1
@@ -14,6 +15,8 @@ from .key_funcs import hotkey as keys2  # keyboard-layout aware
 
 from .img_funcs import is_on_screen
 from .exceptions import AutoMonkeyCancelled, AutoMonkeyTimeout
+
+SHORTCUT_KEY = 'command' if platform == 'darwin' else 'ctrl'  # of copy, paste, select all
 
 def copy(text: str):
     """Copy text to the clipboard with pyperclip, swallowing a failing backend
@@ -74,7 +77,7 @@ def copy_from_to(*args) -> str:
     clear_clipboard()
 
     while str(paste()) == '':
-        keys2('ctrl', 'c')
+        keys2(SHORTCUT_KEY, 'c')
 
     copied = paste()
     print(copied)
@@ -96,11 +99,11 @@ def copy_from(point) -> str:
     clear_clipboard()
     click(point)
     sleep(0.2)
-    keys2('ctrl', 'a')
+    keys2(SHORTCUT_KEY, 'a')
     sleep(0.2)
 
     while str(paste()) == '':
-        keys2('ctrl', 'c')
+        keys2(SHORTCUT_KEY, 'c')
 
     copied = paste()
     copy(copied)
@@ -121,7 +124,7 @@ def pastetext(text: str):
     temp_clipboard = paste()
     while paste() != text:
         copy(text)
-    keys2('ctrl', 'v')
+    keys2(SHORTCUT_KEY, 'v')
     copy(temp_clipboard)
 
 

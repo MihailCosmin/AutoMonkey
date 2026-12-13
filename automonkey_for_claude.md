@@ -113,7 +113,9 @@ steps after `finally:` still run.
 
 ## Linux notes (X11, and Wayland via XWayland - e.g. Raspberry Pi labwc)
 
-- **Only X11 windows receive input.** `launch` sets the variables that force apps onto
+- GNOME and KDE Plasma: after the desktop's question (once) every window receives input and screenshots come from the
+  desktop portal (`docs/wayland.md`); `windows()` still lists X11 windows only, so keep using `launch`.
+- Other desktops: **only X11 windows receive input.** `launch` sets the variables that force apps onto
   X11 (`MOZ_ENABLE_WAYLAND=0`, `GDK_BACKEND=x11`, `QT_QPA_PLATFORM=xcb`,
   `--ozone-platform=x11`). **Start apps with `launch`, not from the desktop.**
 - Browsers get a dedicated automation profile in `~/.cache/automonkey/profiles/` (no

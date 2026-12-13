@@ -309,6 +309,23 @@ def test_get_control_text_empty_text_field_returns_empty_not_name(fake_atspi, mo
     assert af.get_control_text("Win", "Entry") == ""
 
 
+def test_get_control_text_without_is_text(fake_atspi, monkeypatch):
+    """The AT-SPI bindings of Ubuntu 24.04 have no Accessible.is_text()."""
+    class Newer(FakeAccessible):
+        def __getattribute__(self, name):
+            if name == "is_text":
+                raise AttributeError(name)
+            return super().__getattribute__(name)
+
+        def get_text_iface(self):
+            return self if self.text is not None else None
+
+    monkeypatch.setattr(af, "copy", lambda text: None)
+    for control, wanted in ((Newer(name="Amount", text="12"), "12"), (Newer(name="OK"), "OK")):
+        monkeypatch.setattr(af, "get_control", lambda *a, control=control, **k: control)
+        assert af.get_control_text("App", "Amount") == wanted
+
+
 def test_get_control_text_falls_back_to_name_for_non_text_accessible(fake_atspi, monkeypatch):
     label = FakeAccessible(name="idle", role=FakeAtspi.Role.LABEL, text=None)
     monkeypatch.setattr(af, "get_control", lambda *a, **k: label)

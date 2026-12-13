@@ -20,6 +20,8 @@ import numpy as np
 import pyautogui
 from PIL import Image, ImageDraw, ImageFont
 
+from .. import wayland
+
 DEFAULT_MAX_SIDE = int(os.environ.get("AUTOMONKEY_AI_MAX_SIDE", "1280"))
 
 
@@ -47,6 +49,11 @@ def monitors() -> list[tuple[int, int, int, int]]:
         ctypes.windll.user32.EnumDisplayMonitors(None, None, proc(cb), 0)
         rects.sort(key=lambda r: (r[0], r[1]) != (0, 0))  # the primary monitor has its origin at 0,0
         return rects or [(0, 0, *pyautogui.size())]
+    if sys.platform == "darwin":
+        from .. import macos
+        return sorted(macos.monitors(), key=lambda m: m[:2] != (0, 0))
+    if wayland.active():
+        return sorted(wayland.portal().monitors(), key=lambda m: m[:2] != (0, 0))
     return [(0, 0, *pyautogui.size())]
 
 
@@ -130,8 +137,13 @@ if sys.platform == "win32":
 
 
 def grab() -> Image.Image:
-    """Full-resolution RGB screenshot of the current monitor. Uses grim on Wayland,
-    a GDI copy of just that monitor on Windows, pyautogui elsewhere."""
+    """Full-resolution RGB screenshot of the current monitor. Uses the desktop portal or grim on
+    Wayland, a GDI copy of just that monitor on Windows, pyautogui elsewhere."""
+    if wayland.active():
+        return wayland.portal().screenshot(monitor_rect())
+    if sys.platform == "darwin":
+        from .. import macos
+        return macos.screenshot(monitor_rect())
     if session_type() == "wayland" and shutil.which("grim"):
         # Capturing full size and resizing in PIL is ~3x faster than `grim -s`.
         out = subprocess.run(["grim", "-t", "ppm", "-"], capture_output=True, check=True).stdout
@@ -144,7 +156,7 @@ def grab() -> Image.Image:
 class View:
     """Maps between image pixels (what the AI sees) and input pixels (what the mouse uses).
 
-    On Windows the process is DPI aware, so input pixels are physical pixels of the
+    On Windows (and through the Wayland portal) the process is DPI aware, so input pixels are physical pixels of the
     virtual desktop and a monitor's capture has the same size as its input rectangle;
     `origin` is that monitor's top-left corner. Elsewhere input size comes from pyautogui
     (it can differ from the capture size on scaled Wayland/macOS displays)."""
@@ -152,7 +164,7 @@ class View:
     def __init__(self, capture_size: tuple[int, int], max_side: int = DEFAULT_MAX_SIDE,
                  origin: tuple[int, int] | None = None, input_size: tuple[int, int] | None = None):
         self.capture_w, self.capture_h = capture_size
-        if sys.platform == "win32":
+        if sys.platform in ("win32", "darwin") or wayland.active():
             ox, oy, iw, ih = monitor_rect()
             origin = origin if origin is not None else (ox, oy)
             input_size = input_size or (iw, ih)

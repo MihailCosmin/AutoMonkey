@@ -43,7 +43,8 @@ needs no changes between the two. Windows gets pywinauto from pip (above); Linux
 instead of pip - `python3-gi`, `gir1.2-atspi-2.0`, `at-spi2-core` on Debian/Ubuntu/Raspberry Pi OS -
 plus accessibility enabled (`gsettings set org.gnome.desktop.interface toolkit-accessibility true`).
 Setup, the `control_type` → AT-SPI role mapping and the known Wayland limits are in
-*Control actions* → *Linux (AT-SPI)* under Usage. macOS is not implemented yet.
+*Control actions* → *Linux (AT-SPI)* under Usage and in [docs/wayland.md](docs/wayland.md). macOS is written but was
+never run on a Mac: [docs/macos.md](docs/macos.md).
 
 # Usage
 Main function to be used is "chain"  
@@ -344,7 +345,7 @@ or
         )
     ```
 
-6. Control actions (Windows: <a href="https://github.com/pywinauto/pywinauto">pywinauto</a>; Linux: AT-SPI; macOS: not implemented yet)
+6. Control actions (Windows: <a href="https://github.com/pywinauto/pywinauto">pywinauto</a>; Linux: AT-SPI; macOS: the Accessibility API, untested on a Mac)
 
     These find buttons, text boxes and menus through the OS accessibility tree instead of
     coordinates or images, so they keep working when the resolution, theme or window position changes.
@@ -442,17 +443,9 @@ or
     `auto_id` matches the AT-SPI accessible-id or an `"id"` attribute if the app sets one
     (most GTK apps don't), falling back to the accessible name otherwise.
 
-    Known Wayland limits: AT-SPI tree reading and actions (`invoke=True`, `check_control`,
-    `select_menu`, ...) work the same as on X11/Xwayland. What doesn't: mouse clicks
-    (`click_control(invoke=False)`) and keyboard injection (`type_in_control`) only reach
-    apps running under Xwayland - a native-Wayland client never receives them at all, no
-    matter what has focus (confirmed directly: the identical app forced through Xwayland
-    via `GDK_BACKEND=x11` works, the native-Wayland instance silently doesn't). Raising/
-    activating a window doesn't work either. `click_control(invoke=False)` detects a
-    Wayland session and falls back to `invoke=True` with a warning; `type_in_control` has
-    no such fallback - use `invoke=True`-based actions where possible, or run the target
-    app under Xwayland (`GDK_BACKEND=x11` for GTK apps) if it must be driven by mouse/
-    keyboard injection on Wayland.
+    On Wayland (GNOME, KDE Plasma) the desktop asks once whether AutoMonkey may control it; then mouse,
+    keyboard, images and controls work in every window. Only the place of native Wayland windows stays
+    unknown. See [docs/wayland.md](docs/wayland.md).
 
     ```python
         from automonkey import chain, list_controls
