@@ -729,6 +729,22 @@
       "short": "Try the macOS part on a real Mac",
       "details": "Continues AutoMonkey-N72: automonkey/macos.py was written without a Mac and tested against stand-ins. Needs a Mac (docs/macos.md): permissions, screenshots on a Retina display and on two displays, typing, window_rect, the control actions on TextEdit and Safari, start_app. The user has no Mac (13.12.2026).",
       "done": null
+    },
+    {
+      "id": "AutoMonkey-N75",
+      "section": "main",
+      "status": "todo",
+      "group": "",
+      "model": "opus",
+      "effort": "medium",
+      "short": "click_control must not click a control scrolled out of its window; replay (MCP) without --var",
+      "details": "Found while scripting the ubl-invoice-app user pass (its N309, Chrome on Windows, UI Automation): Chrome reports boxes for controls of a page scrolled out of view, and click_control clicks them where they would be: below the window it hit the taskbar (y=702 of a 688 high window), above it the top edge of the screen (y=-589 clamped to 0), where a system-monitor bar opened and received the typed text. click_control, drag_control and the click recording should bring the control into view first (UIA ScrollItemPattern.ScrollIntoView, AT-SPI scroll_to) or stop with 'control is outside its window'. Also: the MCP tool replay(path) has no variables, so scripts that use ${NAME} (replay --var on the CLI) cannot be run through MCP; add vars there.",
+      "touches": [
+        "automonkey/ai/script.py",
+        "automonkey/ai/controls.py",
+        "automonkey/ai/mcp_server.py"
+      ],
+      "done": null
     }
   ]
 }
