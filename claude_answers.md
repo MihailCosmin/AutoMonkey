@@ -1,3 +1,21 @@
+-------------------- 20.12.2026 14:58 start -----------------------------
+KDE Plasma could not be tried to the end here. In WSL, KDE's compositor (KWin) gives no usable screen pictures, so clicks, typing and the stop button on KDE are still untested. The one real bug I found is fixed and pushed.
+
+- **KWin 5.27 (Ubuntu 24.04):** The remote-control session opened with no dialog, and mouse and keyboard calls were accepted. PipeWire only delivered empty frames, so pictures failed. `tests/test_wayland.py` with `AUTOMONKEY_WAYLAND_INTEGRATION=1` failed with "no picture of the screen came from PipeWire".
+- **KWin 6.6 (Ubuntu 26.04):** KWin falls back to software drawing because WSL has no `/dev/dri` render node. Without OpenGL it never offers screen casting, and `CreateSession` ends without an answer. `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1` is needed so the KDE portal can see the compositor's protocols.
+- **Not checked:** scale 1, 1.5 and 2, two monitors, typing, the stop button, and whether KDE asks a question on a real desktop.
+- **Bug fixed:** `_NoDisplay.screen()` in `automonkey/wayland.py` returned an int, so `import automonkey` crashed with an AttributeError on a Wayland desktop without XWayland. I added a test for it. `tests/test_wayland.py` gives 12 passed and 2 skipped on Windows.
+- **Also added:** `tools/kde_wayland_session.sh` starts a headless KDE session on a real Linux machine. `docs/wayland.md` now states the KDE findings.
+- **Helper:** I asked for a real Linux machine with Plasma 6 and a render node (`modprobe vgem`). The Workbench helper did not answer ("did not answer control within 8 s"), so nothing was sent.
+- **Task:** N73 is marked done with a Done note. The rest is AutoMonkey-N77, a validation task.
+
+Should I retry the helper later, or do you have a Linux box with KDE Plasma 6 you can run `tools/kde_wayland_session.sh` on?
+
+Everything is pushed to `main`, including the uncommitted `claude_answers.md` from an earlier session. I deleted the two throwaway WSL distros and their files on D:.
+
+No background process, next task can be sent
+-------------------- 20.12.2026 14:58 end -------------------------------
+
 -------------------- 20.12.2026 14:39 start -----------------------------
 AutoMonkey-N70 needs no work. The previous commit (6d5eb7a) closed it on 20.12.2026 because CyberMonkey was renamed to forceRPA and is no longer active, so I didn't run the flow. The Done note in `tasklist.json` already says "Nothing left", and I added no new task.
 
