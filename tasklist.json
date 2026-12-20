@@ -744,18 +744,18 @@
     {
       "id": "AutoMonkey-N75",
       "section": "main",
-      "status": "todo",
+      "status": "done",
       "group": "",
       "model": "opus",
       "effort": "medium",
       "short": "click_control must not click a control scrolled out of its window; replay (MCP) without --var",
-      "details": "Found while scripting the ubl-invoice-app user pass (its N309, Chrome on Windows, UI Automation): Chrome reports boxes for controls of a page scrolled out of view, and click_control clicks them where they would be: below the window it hit the taskbar (y=702 of a 688 high window), above it the top edge of the screen (y=-589 clamped to 0), where a system-monitor bar opened and received the typed text. click_control, drag_control and the click recording should bring the control into view first (UIA ScrollItemPattern.ScrollIntoView, AT-SPI scroll_to) or stop with 'control is outside its window'. Also: the MCP tool replay(path) has no variables, so scripts that use ${NAME} (replay --var on the CLI) cannot be run through MCP; add vars there.",
+      "details": "Found while scripting the ubl-invoice-app user pass (its N309, Chrome on Windows, UI Automation): Chrome reports boxes for controls of a page scrolled out of view, and click_control clicks them where they would be: below the window it hit the taskbar (y=702 of a 688 high window), above it the top edge of the screen (y=-589 clamped to 0), where a system-monitor bar opened and received the typed text. click_control, drag_control and the click recording should bring the control into view first (UIA ScrollItemPattern.ScrollIntoView, AT-SPI scroll_to) or stop with 'control is outside its window'. Also: the MCP tool replay(path) has no variables, so scripts that use ${NAME} (replay --var on the CLI) cannot be run through MCP; add vars there. Done 20.12.2026: controls.find_clickable (automonkey/ai/controls.py) checks that the control's centre lies inside its window or one of its open popups and is not UIA IsOffscreen; otherwise it scrolls it into view (UIA ScrollItemPattern.ScrollIntoView, AT-SPI scroll_to), waits up to 1 s for it to arrive, and else raises 'control is outside its window ... could not be scrolled into view'. click_control and drag_control use it (drag_control re-checks the source after scrolling to the target), so the recorded hit (probe/save_sequence) is the in-view box too. MCP replay(path, variables={...}) fills ${NAME} like replay --var. Verified: 4 new find_clickable/click_control tests and an MCP replay variables test; tests/test_ai_verbs.py, test_ai_input.py, test_sequence.py 70 passed (.venv); find_clickable run against a live Chromium window (Workbench). Not tried on a real scrolled Chrome page.",
       "touches": [
         "automonkey/ai/script.py",
         "automonkey/ai/controls.py",
         "automonkey/ai/mcp_server.py"
       ],
-      "done": null
+      "done": "2026-12-20T14:59:42"
     },
     {
       "id": "AutoMonkey-N76",

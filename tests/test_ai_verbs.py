@@ -141,7 +141,7 @@ def test_text_scope_no_active_window(fake_env, monkeypatch):
 # --- drag_control and expect_order ------------------------------------------
 
 def _control(name, rect):
-    return {"type": "ListItem", "name": name, "auto_id": "", "enabled": True, "rect": rect}
+    return {"type": "ListItem", "name": name, "auto_id": "", "enabled": True, "rect": rect, "screen_rect": rect}
 
 
 @pytest.fixture
@@ -158,9 +158,69 @@ def fake_controls(monkeypatch):
         return table[name]
 
     monkeypatch.setattr(controls, "find", find)
+    monkeypatch.setattr(controls, "find_clickable", find)
     monkeypatch.setattr(script.windows, "active_window",
                         lambda: {"id": 5, "title": "W", "x": 0, "y": 0, "w": 10, "h": 10})
     return table
+
+
+# --- controls.find_clickable: a control scrolled out of its window ----------
+
+class _Elem:
+    def __init__(self, p, after_scroll=None, scrollable=True):
+        self.p, self.after_scroll, self.scrollable, self.scrolled = p, after_scroll, scrollable, False
+
+
+@pytest.fixture
+def fake_tree(monkeypatch):
+    elems = []
+    monkeypatch.setattr(controls, "_require_supported", lambda: None)
+    monkeypatch.setattr(controls, "walk", lambda window: [(1, e, e.p) for e in elems])
+    monkeypatch.setattr(controls, "_visible_areas", lambda window: [(0, 0, 800, 600)])
+    monkeypatch.setattr(controls, "_offscreen", lambda e: False)
+
+    def scroll(e):
+        if not e.scrollable:
+            return False
+        e.scrolled = True
+        return True
+    monkeypatch.setattr(controls, "_scroll_into_view", scroll)
+    monkeypatch.setattr(controls, "_snapshot", lambda e: e.after_scroll if e.scrolled else e.p)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    return elems
+
+
+def _ctl(name, box):
+    return {"type": "Hyperlink", "name": name, "auto_id": "", "enabled": True, "rect": box, "screen_rect": box}
+
+
+def test_find_clickable_inside_window_does_not_scroll(fake_tree):
+    e = _Elem(_ctl("Save", (10, 10, 50, 20)))
+    fake_tree.append(e)
+    assert controls.find_clickable(1, "Save") is e.p
+    assert not e.scrolled
+
+
+def test_find_clickable_scrolls_control_below_window_into_view(fake_tree):
+    e = _Elem(_ctl("Save", (10, 690, 50, 20)), after_scroll=_ctl("Save", (10, 300, 50, 20)))
+    fake_tree.append(e)
+    p = controls.find_clickable(1, "Save")
+    assert e.scrolled and p["screen_rect"] == (10, 300, 50, 20)
+
+
+def test_find_clickable_refuses_control_that_stays_outside(fake_tree):
+    fake_tree.append(_Elem(_ctl("Save", (10, -589, 50, 20)), scrollable=False))
+    with pytest.raises(LookupError, match="outside its window"):
+        controls.find_clickable(1, "Save")
+
+
+def test_click_control_outside_window_fails_without_clicking(fake_env, fake_tree, monkeypatch):
+    fake_tree.append(_Elem(_ctl("Save", (10, 702, 50, 20)), scrollable=False))
+    monkeypatch.setattr(script.windows, "active_window", lambda: {"id": 5, "title": "W"})
+    log, ok = script.run("click_control Save")
+    assert ok is False
+    assert any("outside its window" in line for line in log)
+    assert _named(fake_env, "inject.click") == []
 
 
 def test_drag_control(fake_env, fake_controls):

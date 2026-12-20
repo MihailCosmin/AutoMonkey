@@ -203,6 +203,98 @@ def find(window: str | int, name: str, control_type: str | None = None) -> dict:
     return pick([p for _level, _ei, p in walk(window)], name, control_type, window)
 
 
+def _visible_areas(window: str | int) -> list[tuple[int, int, int, int]]:
+    """Screen rects (physical pixels) where the window's controls can be clicked: the
+    window itself and its open popups (menus and dropdowns reach past the window)."""
+    if sys.platform != "win32":
+        from . import atspi_tree
+        w, _top, popups = atspi_tree.root(window)
+        areas = [(w["x"], w["y"], w["w"], w["h"])]
+        for acc in popups:
+            try:
+                areas.append(atspi_tree.screen_extents(acc))
+            except Exception:
+                pass
+        return areas
+    w = windows.find_window(window)
+    areas = [(w["x"], w["y"], w["w"], w["h"])]
+    for ei in _popups(w):
+        try:
+            r = ei.rectangle
+            areas.append((r.left, r.top, r.right - r.left, r.bottom - r.top))
+        except Exception:
+            pass
+    return areas
+
+
+def _inside(p: dict, areas: list[tuple[int, int, int, int]]) -> bool:
+    if not p["screen_rect"]:
+        return False
+    x, y, w, h = p["screen_rect"]
+    cx, cy = x + w / 2, y + h / 2
+    return any(ax <= cx < ax + aw and ay <= cy < ay + ah for ax, ay, aw, ah in areas)
+
+
+def _offscreen(ei) -> bool:
+    """UI Automation's IsOffscreen: Chromium sets it for page elements scrolled out of view."""
+    if sys.platform != "win32":
+        return False
+    try:
+        return bool(ei.element.CurrentIsOffscreen)
+    except Exception:
+        return False
+
+
+def _scroll_into_view(ei) -> bool:
+    """Ask the app to scroll the element into view (UIA ScrollItemPattern, AT-SPI scroll_to)."""
+    try:
+        if sys.platform != "win32":
+            from . import atspi_tree
+            Atspi = atspi_tree._atspi()
+            return bool(ei.scroll_to(Atspi.ScrollType.ANYWHERE))
+        from pywinauto.controls.uiawrapper import UIAWrapper
+        UIAWrapper(ei).iface_scroll_item.ScrollIntoView()
+        return True
+    except Exception:
+        return False
+
+
+def _snapshot(ei) -> dict:
+    if sys.platform != "win32":
+        from . import atspi_tree
+        return atspi_tree.props(ei)
+    return _props(ei)
+
+
+def find_clickable(window: str | int, name: str) -> dict:
+    """find(), then make sure the control's centre lies inside its window (or one of the
+    window's open popups): a control scrolled out of view still reports a box (Chromium
+    does), and clicking there hits the taskbar or another window. Such a control is
+    scrolled into view first; LookupError if it stays outside."""
+    _require_supported()
+    pairs = [(ei, p) for _level, ei, p in walk(window)]
+    p = pick([p for _ei, p in pairs], name, None, window)
+    ei = next(e for e, q in pairs if q is p)
+    areas = _visible_areas(window)
+    if _inside(p, areas) and not _offscreen(ei):
+        return p
+    if _scroll_into_view(ei):
+        import time
+        for _ in range(10):  # smooth scrolling takes a moment
+            time.sleep(0.1)
+            q = _snapshot(ei)
+            if _inside(q, areas):
+                time.sleep(0.15)
+                return _snapshot(ei)
+    if _inside(p, areas):  # IsOffscreen without a way to scroll: the box is still in the window
+        return p
+    if not p["screen_rect"]:
+        raise LookupError(f"control {name!r} has no on-screen box (hidden, collapsed or scrolled away)")
+    x, y, w, h = p["screen_rect"]
+    raise LookupError(f"control {name!r} is outside its window (centre {x + w // 2},{y + h // 2} in screen "
+                      f"pixels) and could not be scrolled into view; scroll the window first")
+
+
 def pick(items: list[dict], name: str, control_type: str | None = None, window: str | int = "") -> dict:
     """The best match of find() among already collected control snapshots."""
     if control_type is None:

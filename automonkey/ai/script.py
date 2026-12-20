@@ -27,7 +27,8 @@ Lines after a line `finally:` always run, even after a failure: close the app un
 Finding things:
     click_text TEXT...                  wait_text TEXT...   (OCR, needs tesseract)
     click_image PATH                    (template match)
-    click_control NAME [in WINDOW]      (accessibility tree; real mouse click on its centre)
+    click_control NAME [in WINDOW]      (accessibility tree; real mouse click on its centre,
+                                         scrolled into view first; fails if it stays outside the window)
     drag_control NAME to NAME [in WINDOW]  (drag-and-drop between two controls' centres)
     focused                             (which control has the keyboard focus)
     tab_order N [shift]                 (press Tab N times, report the focused control each time)
@@ -44,7 +45,7 @@ Checks (a failed check stops the script - use them in saved regression scripts):
 Evidence:
     save PATH                 (save a full-resolution screenshot, e.g. for a bug report)
 Documentation shots (native resolution, not the downscaled picture you look at; a path with
-spaces goes in "quotes"; ${NAME} is replaced by `replay --var NAME=VALUE`):
+spaces goes in "quotes"; ${NAME} is replaced by `replay --var NAME=VALUE`, or the MCP replay's variables):
     resize W H [in WINDOW]              (visible frame exactly W x H physical pixels, keeps the corner)
     shot PATH [in WINDOW] [pad=N]       (PNG of one window, the active one without `in`)
     shot_region PATH X Y W H            (PNG of a region; X Y W H are image pixels of the latest screenshot)
@@ -453,9 +454,10 @@ def _run_step(line: str) -> str:
     elif cmd == "click_control":
         from . import controls
         name, win = _name_in_window(rest)
-        p = controls.find(win, name)
-        if not p["rect"]:
-            raise StepError(f"control {name!r} has no on-screen box (hidden, collapsed or scrolled away)")
+        try:
+            p = controls.find_clickable(win, name)
+        except LookupError as e:
+            raise StepError(str(e))
         x, y, w, h = p["rect"]
         _probe_control(p, win, name)
         inject.click(*screen.view().to_input(x + w / 2, y + h / 2))
@@ -466,11 +468,18 @@ def _run_step(line: str) -> str:
         if " to " not in names:
             raise StepError("drag_control needs: SOURCE to TARGET [in WINDOW]")
         src_name, dst_name = (n.strip().strip('"') for n in names.split(" to ", 1))
+        try:
+            src = controls.find_clickable(win, src_name)
+            dst = controls.find_clickable(win, dst_name)
+            if src["screen_rect"] != controls.find(win, src_name)["screen_rect"]:
+                # Scrolling the target into view moved the source: bring it back if both fit.
+                src = controls.find_clickable(win, src_name)
+                if dst["screen_rect"] != controls.find(win, dst_name)["screen_rect"]:
+                    raise StepError(f"{src_name!r} and {dst_name!r} do not fit in the window together")
+        except LookupError as e:
+            raise StepError(str(e))
         ends = []
-        for n in (src_name, dst_name):
-            p = controls.find(win, n)
-            if not p["rect"]:
-                raise StepError(f"control {n!r} has no on-screen box")
+        for p in (src, dst):
             x, y, w, h = p["rect"]
             ends.append(screen.view().to_input(x + w / 2, y + h / 2))
         inject.drag(ends)

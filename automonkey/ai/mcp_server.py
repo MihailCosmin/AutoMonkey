@@ -130,11 +130,13 @@ def controls(window: str, interactive_only: bool = True, depth: int = None, max_
 
 
 @mcp.tool()
-def replay(path: str) -> list:
+def replay(path: str, variables: dict[str, str] | None = None) -> list:
     """Run a saved .amk regression script (action-script steps, '#' comments, expect_* checks).
+    variables: values for the script's ${NAME} placeholders, e.g. {"OUT": "docs/shots"}
+    (the CLI's `replay --var NAME=VALUE`).
     Returns PASSED/FAILED with the step log; on failure also a screenshot, and the
     full-resolution screen is saved next to the script as <name>.failure.png."""
-    ok, log, img = _replay(path)
+    ok, log, img = _replay(path, variables=variables)
     return [log, _img(img)] if img is not None else [log]
 
 

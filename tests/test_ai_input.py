@@ -273,6 +273,21 @@ def test_replay_passed(monkeypatch, tmp_path):
     assert img is None
 
 
+def test_mcp_replay_fills_variables(monkeypatch, tmp_path):
+    pytest.importorskip("mcp")
+    from automonkey.ai import mcp_server
+    ran = []
+    monkeypatch.setattr(ai, "SESSION_DIR", str(tmp_path))
+    monkeypatch.setattr(ai, "run", lambda script, settle=True: (ran.append(script), (["1. ok"], True))[1])
+    monkeypatch.setattr(mcp_server, "_replay", ai.replay)
+    path = tmp_path / "t.amk"
+    path.write_text("type ${NAME}", encoding="utf-8")
+    fn = getattr(mcp_server.replay, "fn", mcp_server.replay)
+    out = fn(str(path), variables={"NAME": "Ada"})
+    assert out[0].startswith("PASSED")
+    assert ran == ["type Ada"]
+
+
 def test_replay_failed(monkeypatch, tmp_path):
     monkeypatch.setattr(ai, "SESSION_DIR", str(tmp_path))
     monkeypatch.setattr(ai, "run", lambda script, settle=True: (["1. x -> FAILED"], False))
