@@ -1,3 +1,16 @@
+-------------------- 20.12.2026 14:59 start -----------------------------
+I couldn't do N74 because no Mac is available. The Workbench machines are micomu, rpi4-nosd, rpi4-sd and ubuntu, and none of them runs macOS. You also said on 13.12.2026 that you don't have a Mac. macOS won't run in a virtual machine on this PC: the licence only allows Apple hardware, and it isn't practical either. So `automonkey/macos.py` is still tested only against stand-ins.
+
+I've set N74 back to `todo` until you decide. Nothing in the code changed. I committed and pushed the reply log that another session left uncommitted (`6ed2bd5`).
+
+How should N74 get a Mac?
+1. **Rent a cloud Mac for one day (recommended).** Scaleway's Mac mini M1 costs roughly €0.11 an hour, with a 24-hour minimum, so about €3. AWS EC2 Mac costs roughly $16 or more for its 24-hour minimum. Both prices are from memory, not checked. You would create the account and pay, and I'd then work through the checks over SSH and VNC: permissions, screenshots, typing, window_rect, the controls in TextEdit and Safari, and start_app. A cloud Mac has one virtual display, so the Retina and two-display checks would still be open.
+2. **Borrow a Mac and connect it to the Workbench.** A helper session there would run the checks, including Retina and two displays.
+3. **Defer N74** until a Mac turns up. The macOS backend stays untested.
+
+No background process, next task can be sent
+-------------------- 20.12.2026 14:59 end -------------------------------
+
 -------------------- 20.12.2026 14:58 start -----------------------------
 KDE Plasma could not be tried to the end here. In WSL, KDE's compositor (KWin) gives no usable screen pictures, so clicks, typing and the stop button on KDE are still untested. The one real bug I found is fixed and pushed.
 
