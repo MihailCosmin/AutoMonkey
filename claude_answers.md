@@ -1,3 +1,13 @@
+-------------------- 20.12.2026 14:29 start -----------------------------
+AutoMonkey-N70 is closed and pushed (`6d5eb7a`). I did not run the flow in CyberMonkey, because you said it was renamed to forceRPA and is no longer active.
+
+I stopped the helper request I had sent for a Linux machine. If the helper machine had already started on it, its reply may still arrive; ignore it.
+
+The Done note in `tasklist.json` says the task was closed by your decision and nothing is left. `node ~/.claude/hooks/tasklist-check.js` printed `ok`, and `git status` shows no uncommitted changes.
+
+No background process, next task can be sent
+-------------------- 20.12.2026 14:29 end -------------------------------
+
 -------------------- 11.12.2026 12:04 start -----------------------------
 Not with one command. `wb` has no move between repositories. `tasklist-move` only changes priority inside one `tasklist.json`.
 
