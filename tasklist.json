@@ -678,13 +678,13 @@
     {
       "id": "AutoMonkey-N70",
       "section": "validation",
-      "status": "todo",
+      "status": "done",
       "group": "",
       "model": "sonnet",
       "effort": "medium",
       "short": "Open the Linux-saved flow in CyberMonkey (File > Open) and Run it",
-      "details": "Continues AutoMonkey-N69 step 3. CyberMonkey is not on this Windows machine and needs a Linux desktop with the flow saved by python -m automonkey.ai save-sequence (gnome-calculator, selector + crop per click). Linux helper machine was unreachable (cassianmuteanu did not answer control within 20 s) on 11.12.2026; N69 was validated in a WSL Xvfb+openbox session instead.",
-      "done": null
+      "details": "Continues AutoMonkey-N69 step 3. CyberMonkey is not on this Windows machine and needs a Linux desktop with the flow saved by python -m automonkey.ai save-sequence (gnome-calculator, selector + crop per click). Linux helper machine was unreachable (cassianmuteanu did not answer control within 20 s) on 11.12.2026; N69 was validated in a WSL Xvfb+openbox session instead. Done 20.12.2026: closed without running, by user decision: CyberMonkey was renamed to forceRPA and is no longer active, so opening the flow in CyberMonkey is obsolete. Nothing left.",
+      "done": "2026-12-20T14:29:06"
     },
     {
       "id": "AutoMonkey-N71",
