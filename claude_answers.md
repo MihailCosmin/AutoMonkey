@@ -1,3 +1,15 @@
+-------------------- 20.12.2026 15:03 start -----------------------------
+I finished N75, and committed and pushed it to `main` (cfe961e). The fix hasn't been tried on a real Chrome page scrolled so the control is out of view. That is the case the task came from.
+
+- **`click_control` / `drag_control`:** before clicking, the new `controls.find_clickable` in `automonkey/ai/controls.py` checks where the control is. If its centre is outside the window and outside the window's open menus and dropdowns, or Windows reports it as off screen, it asks the app to scroll it into view and waits up to 1 s. If it is still outside, the step fails with "control … is outside its window … could not be scrolled into view" and nothing is clicked. So a control scrolled out of view no longer gets a click on the taskbar or the top edge of the screen. `drag_control` also checks that scrolling to the target didn't push the source out of view. The click recording now saves the box after scrolling.
+- **MCP `replay`:** it now takes `variables={"NAME": "value"}` and fills in `${NAME}` the same way `replay --var` does on the command line.
+- **Tests:** I added 5 tests, and the three affected test files pass (70 tests) in `.venv`. The system Python has no `mcp` package, so the MCP replay test runs only in `.venv`. On a live Chromium window (the Workbench), `find_clickable` still finds the controls inside the window.
+
+The reply log from another session is committed separately (1787a5c).
+
+No background process, next task can be sent
+-------------------- 20.12.2026 15:03 end -------------------------------
+
 -------------------- 20.12.2026 14:59 start -----------------------------
 I couldn't do N74 because no Mac is available. The Workbench machines are micomu, rpi4-nosd, rpi4-sd and ubuntu, and none of them runs macOS. You also said on 13.12.2026 that you don't have a Mac. macOS won't run in a virtual machine on this PC: the licence only allows Apple hardware, and it isn't practical either. So `automonkey/macos.py` is still tested only against stand-ins.
 
