@@ -1,3 +1,93 @@
+-------------------- 11.12.2026 12:04 start -----------------------------
+Not with one command. `wb` has no move between repositories. `tasklist-move` only changes priority inside one `tasklist.json`.
+
+I can get the same result in two steps:
+1. `tasklist-add` in forceRPA with `--repo forceRPA`. It gets a new id with the forceRPA prefix, the reworded text and sonnet/medium. It notes that it continues AutoMonkey-N69 step 3.
+2. `tasklist-edit AutoMonkey-N70 --deleted`, so the task leaves the AutoMonkey list. Marking it done would be wrong, because it was never run.
+
+Both the add and the `--deleted` go beyond what this discussion allows (it's edit-N70-only, no new tasks). I'll do them only if you say so.
+
+If so, I need two things:
+- **Repo name:** is it `forceRPA` for `--repo`, or is the repo folder still called CyberMonkey?
+- **Task text:** I'd write "Open an AutoMonkey Linux-saved flow (`save-sequence`, gnome-calculator) in forceRPA and Run it", with the current forceRPA build named. Is that wording OK?
+
+No background process, next task can be sent
+-------------------- 11.12.2026 12:04 end -------------------------------
+
+-------------------- 11.12.2026 12:03 start -----------------------------
+Very little. AutoMonkey's part is already finished and verified. N69 steps 1 and 2 cover `save-sequence` writing a selector and crop per click, plus the Linux geometry and probe fixes. N70 only tests whether another program, forceRPA, opens and runs the saved file.
+
+- **Where it belongs:** it is a forceRPA loader and runner test, so it fits that repo's task list better than AutoMonkey's. The only AutoMonkey code it could touch is the `save_sequence` output format, and only if forceRPA rejects the file.
+- **The rename:** with CyberMonkey now called forceRPA, my earlier marker worry mostly goes away. `save_sequence` already writes `forcerpa`, and a current forceRPA build should read it. The risk left is a forceRPA build from before the rename on the Linux machine.
+
+**Recommendation:** drop N70 from AutoMonkey and track the check in forceRPA, since it needs that app and a Linux desktop. If you'd rather keep it here, I'd reword it as "forceRPA opens and runs an AutoMonkey Linux flow" and name the current forceRPA build.
+
+I can do either through `tasklist-edit AutoMonkey-N70`, and commit and push `tasklist.json` alone:
+- **Reword:** change `short` and `details` to the forceRPA wording above.
+- **Defer it:** set `deferred`, so it is skipped until the helper machine or forceRPA is ready.
+
+I can't move it to forceRPA's list myself. In this discussion I may only edit N70, and creating a task there is off limits. Do you want the reword, the deferral, or neither?
+
+No background process, next task can be sent
+-------------------- 11.12.2026 12:03 end -------------------------------
+
+-------------------- 11.12.2026 12:03 start -----------------------------
+**AutoMonkey-N70** is the last step of N69. It checks that the flow AutoMonkey saved on Linux opens and runs in CyberMonkey.
+
+**What it asks**
+- On a Linux X11 desktop, run `python -m automonkey.ai save-sequence` against gnome-calculator, with a selector and a crop image for each click.
+- Open the flow in CyberMonkey with File > Open.
+- Run it and confirm each step finds its control, or falls back to the crop image.
+- Fix whatever fails.
+
+**Code it would touch**
+- Probably nothing if it works.
+- If it fails, the likely places are the `save_sequence` writer, `probe._control_at_walk` and `atspi_tree.at_point`, and the saved selector format (window title + control_type/title).
+- It may also need a change in CyberMonkey, which is another repo.
+
+**Open questions and risks**
+1. **Name mismatch.** `save_sequence` now writes format `forcerpa`, but README line 569 says CyberMonkey builds read only the `cybermonkey` marker. An older CyberMonkey build will probably refuse the file, and the task doesn't say which build the Linux machine has. It may also be called forceRPA now, so the test may need a forceRPA build.
+2. **No machine.** The Linux helper (`cassianmuteanu`) did not answer on 11.12.2026. Without a real Linux desktop, N69's WSL Xvfb setup is the fallback. Whether CyberMonkey or forceRPA runs there is unknown.
+3. **Rendering.** GTK4 needs `GSK_RENDERER=cairo` under Xvfb, or the window grabs black. That may affect crop matching.
+4. **Qt not covered.** kcalc exposed no AT-SPI tree under Xvfb, so only gnome-calculator is realistic.
+
+**Options**
+- **A. Wait for the helper** and run the task as written. This is the cleanest option, but it is blocked on that machine.
+- **B. Run it in WSL** by building or installing forceRPA there, with WSLg or Xvfb. This works if it is a Rust or Python build you can set up, but the result is only as good as the Xvfb setup.
+- **C. Check the format only.** Compare the saved flow against what forceRPA's loader expects and run its loader test. It's cheap but doesn't prove a real run.
+
+**Recommendation:** C first, to settle the `forcerpa`/`cybermonkey` marker question. Then A when the helper is back, or B if you want it sooner. I'd keep sonnet/medium. Before starting I'd also rename the task to forceRPA and say which build to test.
+
+Which forceRPA build is on the Linux machine, and do you want to wait for the helper?
+
+No background process, next task can be sent
+-------------------- 11.12.2026 12:03 end -------------------------------
+
+-------------------- 11.12.2026 10:44 start -----------------------------
+AutoMonkey-N69 is mostly done. I checked it on Linux in WSL and fixed two bugs. Opening the saved flow in CyberMonkey (step 3) is not done and is now task AutoMonkey-N70.
+
+The Linux helper didn't answer again (`cassianmuteanu did not answer "control" within 20 s`). I ran the checks in the `forcelsa-ci` WSL distro (Ubuntu 24.04) on Xvfb with openbox, gnome-calculator (GTK4) and kcalc (Qt). That distro now also has xvfb, openbox, gnome-calculator, kcalc, wmctrl and xdotool installed, plus a venv and clone in `/root/amk`.
+
+**Bugs fixed:**
+- **`window_rect` / `window_at`:** on GTK4 they returned `(0,0,w,h)` because AT-SPI extents are window-relative. Qt windows returned `None`. Linux now reads window geometry from X11 (wmctrl and xwininfo, topmost window by stacking order). It falls back to AT-SPI only when those tools are missing. The results for both apps now match `wmctrl`.
+- **`save_sequence` hit probing:** it took about 12 s per click on GTK4, because every element ran wmctrl, xdotool and xwininfo. The window origin is now cached for 1 s, and the probe first asks AT-SPI directly what is at the click point (new `atspi_tree.at_point`), then walks the tree only as a fallback. That gives about 0.6 s per click including the crop.
+
+**Verified:**
+- Clicking Button "7" then running `save-sequence --last 1` gave a step with selector window `Calculator` plus `Button '7'`, and a crop in `images/step2_7.png`.
+- Linux tests pass: 57 passed, 1 skipped (`test_screen_funcs`, `test_sequence`, `test_ai_controls_linux`, `test_ai`). The Windows run of the three test files I changed passed too (49 passed, 4 skipped). I added two tests: Linux X11 geometry and the origin cache.
+
+**Caveats:**
+- GTK4 under Xvfb needs `GSK_RENDERER=cairo`. Without it the window screenshot is black.
+- kcalc showed no AT-SPI tree in my setup. I only checked its geometry, not selectors on a Qt app.
+- CyberMonkey isn't on this machine, so I haven't opened the flow in it. N70 covers that on a Linux desktop.
+
+Everything is committed and pushed to `main`, including the adopted `claude_answers.md`.
+
+Shall I retry `wb helper --os linux` for N70 once that machine is back?
+
+No background process, next task can be sent
+-------------------- 11.12.2026 10:44 end -------------------------------
+
 -------------------- 11.12.2026 10:16 start -----------------------------
 The MICOMU dry run passed. It built automonkey-0.4.7 (sdist and wheel) and `twine check` passed on both files. Nothing was uploaded and the version wasn't bumped. So `twine` and `build` work there.
 
