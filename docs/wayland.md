@@ -5,8 +5,9 @@ the portal for remote control (`org.freedesktop.portal.RemoteDesktop`, with the 
 X11: clicks, typing, images, OCR, `monitor`, offsets. On **wlroots** desktops (sway, labwc on the Raspberry Pi, Hyprland) there is no such
 portal: there only programs that run on X11 (XWayland) get input, as before.
 
-Tried on GNOME 46 (Ubuntu 24.04): one and two monitors, display scales 100, 150 and 200 %, GTK 3 and GTK 4 programs. KDE Plasma was not
-tried yet.
+Tried on GNOME 46 (Ubuntu 24.04): one and two monitors, display scales 100, 150 and 200 %, GTK 3 and GTK 4 programs. KDE Plasma could not be tried to the end yet: in WSL (no DRM render node) KWin 5.27
+gives the portal session (mouse and keyboard) but only empty pictures, and KWin 6.6 has no OpenGL and so no screen cast at all. `tools/kde_wayland_session.sh`
+starts a headless KDE session on a real Linux machine for `tests/test_wayland.py`.
 
 ## Setup
 

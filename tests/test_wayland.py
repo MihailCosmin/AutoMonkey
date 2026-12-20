@@ -133,6 +133,14 @@ def test_the_token_is_kept_for_the_user_only(tmp_path, monkeypatch):
     assert not os.path.exists(wayland.token_path())
 
 
+def test_the_stand_in_display_has_a_screen():
+    """pyautogui reads screen().width_in_pixels while it is imported on a desktop without XWayland."""
+    display = wayland._NoDisplay()  # pylint: disable=protected-access
+    assert display.screen().width_in_pixels == 1
+    with pytest.raises(AttributeError):
+        display.screen().__wrapped__  # pylint: disable=expression-not-assigned
+
+
 @pytest.mark.skipif(os.environ.get("AUTOMONKEY_WAYLAND_INTEGRATION") != "1", reason="opt-in: needs a Wayland desktop with a user")
 def test_a_real_desktop(tmp_path, monkeypatch):
     import numpy

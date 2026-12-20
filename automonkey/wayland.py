@@ -576,7 +576,16 @@ class _NoDisplay:
             raise AttributeError(name)
         if not _NoDisplay.importing:
             raise WaylandError("this needs the desktop's portal for remote control (GNOME, KDE Plasma) or XWayland, and there is neither")
-        return lambda *_args, **_kwargs: 1
+        return lambda *_args, **_kwargs: _Anything()
+
+
+class _Anything:
+    """What the stand-in display hands out while pyautogui is imported: every attribute (width_in_pixels, ...) is 1."""
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return 1
 
 
 def _any_cookie(xauth):
