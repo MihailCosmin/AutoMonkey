@@ -711,12 +711,23 @@
     {
       "id": "AutoMonkey-N73",
       "section": "validation",
-      "status": "todo",
+      "status": "done",
       "group": "",
       "model": "sonnet",
       "effort": "medium",
       "short": "Try the Wayland portal on KDE Plasma",
-      "details": "Continues AutoMonkey-N72, which was tried on GNOME 46 only. KWin runs without a screen (kwin_wayland --virtual) with xdg-desktop-portal-kde, for example in a throwaway WSL distro as N72 did with gnome-shell --headless. Check: the question and its token, clicks at scale 1, 1.5 and 2 and with two monitors (KDE takes logical coordinates, GNOME pixels: Portal.move), typing, pictures, the stop button. Run tests/test_wayland.py with AUTOMONKEY_WAYLAND_INTEGRATION=1.",
+      "details": "Continues AutoMonkey-N72, which was tried on GNOME 46 only. KWin runs without a screen (kwin_wayland --virtual) with xdg-desktop-portal-kde, for example in a throwaway WSL distro as N72 did with gnome-shell --headless. Check: the question and its token, clicks at scale 1, 1.5 and 2 and with two monitors (KDE takes logical coordinates, GNOME pixels: Portal.move), typing, pictures, the stop button. Run tests/test_wayland.py with AUTOMONKEY_WAYLAND_INTEGRATION=1. Done 20.12.2026: tried in a throwaway WSL distro (Ubuntu 24.04 with KWin 5.27, and Ubuntu 26.04 with KWin 6.6, kwin_wayland --virtual, xdg-desktop-portal-kde). KWin 5.27: the portal session opened (CreateSession, SelectDevices, Start) with no dialog and mouse/keyboard calls were accepted, but PipeWire gave only empty (size 0) frames, so pictures and the integration test failed. KWin 6.6: no OpenGL without a DRM render node (WSL has none), so no zkde_screencast and CreateSession ends without an answer. KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 is needed for portal-kde to see the protocols. Fixed a bug found on the way: automonkey/wayland.py _NoDisplay.screen() returned an int, so pyautogui could not be imported on a Wayland desktop without XWayland (test added; tests/test_wayland.py 12 passed, 2 skipped). Added tools/kde_wayland_session.sh and a note in docs/wayland.md. Not verified: clicks at scale 1/1.5/2, two monitors, typing, the stop button on KDE. Left: see AutoMonkey-N77.",
+      "done": "2026-12-20T14:39:49"
+    },
+    {
+      "id": "AutoMonkey-N77",
+      "section": "validation",
+      "status": "todo",
+      "group": "",
+      "model": "sonnet",
+      "effort": "medium",
+      "short": "Finish N73: KDE Plasma portal on a real Linux machine with a DRM render node",
+      "details": "Continues AutoMonkey-N73. Needs a real Linux box (not WSL: no /dev/dri) with Plasma 6 (Ubuntu 26.04): sudo modprobe vgem or vkms, tools/kde_wayland_session.sh, then AUTOMONKEY_WAYLAND_INTEGRATION=1 tests/test_wayland.py, clicks at scale 1, 1.5, 2, two monitors (Portal.move: KDE logical coordinates), typing, pictures, stop button, and whether the portal asks a question. Ask the helper (wb helper --os linux) when it answers; it did not on 20.12.2026.",
       "done": null
     },
     {
