@@ -745,6 +745,17 @@
         "automonkey/ai/mcp_server.py"
       ],
       "done": null
+    },
+    {
+      "id": "AutoMonkey-N76",
+      "section": "rework",
+      "status": "todo",
+      "group": "",
+      "model": "sonnet",
+      "effort": "medium",
+      "short": "X11: click_control on a GTK 4 control clicks at its window-relative extents",
+      "details": "Found by forceRPA-N139 (20.12.2026). On X11 click_control/double_click_control/right_click_control use _click_at_extents, whose SCREEN extents for a GTK 4 program count from its window (GNOME Text Editor on Ubuntu 26.10: a click lands at 17,17 and is reported ok). _grab_focus falls back to the same click. Fix: in click_control treat a node whose ai.atspi_tree._window_relative is true like a native Wayland one (_act_without_mouse, the menu key also on X11), or add the window origin as ai.atspi_tree._client_origin does. forceRPA works around it (runner.backend.act_on_control passes invoke=True, targets.atspi.open_menu).",
+      "done": null
     }
   ]
 }
