@@ -408,3 +408,14 @@ def test_get_window_skips_window_manager_title_bars(fake_atspi, monkeypatch):
     monkeypatch.setattr(FakeAtspi, "get_desktop", staticmethod(lambda i: desktop), raising=False)
     monkeypatch.setattr(af, "_atspi", lambda: FakeAtspi)
     assert af.get_window("Quickstart", timeout=0) is dialog
+
+
+def test_click_at_extents_uses_window_origin_for_gtk4(monkeypatch):
+    """GTK 4 counts SCREEN extents from its window: the click must land at window origin + WINDOW extents."""
+    from automonkey.ai import atspi_tree
+    clicks = []
+    monkeypatch.setattr(af.pyautogui, "click", lambda x, y, clicks=1, button="left": clicks.append((x, y, clicks, button)))
+    monkeypatch.setattr(af.wayland, "active", lambda: False)
+    monkeypatch.setattr(atspi_tree, "screen_extents", lambda acc: (300 + 10, 200 + 20, 40, 20))
+    af._click_at_extents(object(), object(), "left", False)
+    assert clicks == [(330, 230, 1, "left")]

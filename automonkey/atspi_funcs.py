@@ -638,22 +638,24 @@ def _act_without_mouse(Atspi, ctrl, button: str, double: bool):
 def _atspi_rect(acc):
     """(left, top, right, bottom) of an accessible in screen pixels."""
     Atspi = _atspi()
-    e = acc.get_extents(Atspi.CoordType.SCREEN)
-    return e.x, e.y, e.x + e.width, e.y + e.height
+    from .ai import atspi_tree
+    x, y, w, h = atspi_tree.screen_extents(acc)  # GTK 4: window extents plus the window's origin
+    return x, y, x + w, y + h
 
 
 def _click_at_extents(Atspi, ctrl, button: str, double: bool):
     """Mouse click at the control's screen extents (works on X11/Xwayland). On a Wayland
     session this is unreliable (no arbitrary pointer warping) - callers should check
     _is_wayland_session() first and fall back to _invoke()."""
+    from .ai import atspi_tree
     try:
-        extents = ctrl.get_extents(Atspi.CoordType.SCREEN)
+        ex, ey, ew, eh = atspi_tree.screen_extents(ctrl)  # GTK 4 counts SCREEN extents from its window
     except Exception as err:  # pylint: disable=broad-except
         raise ValueError(
             f"Could not get screen extents of {_safe_name(ctrl)!r} ({_safe_role_name(ctrl)}): {err}. "
             "Try click_control(invoke=True) instead."
         ) from err
-    x, y = extents.x + extents.width // 2, extents.y + extents.height // 2
+    x, y = ex + ew // 2, ey + eh // 2
     if wayland.active():  # the desktop's coordinates
         factor = wayland.portal().scale
         x, y = round(x * factor), round(y * factor)
