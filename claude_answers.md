@@ -1,3 +1,15 @@
+-------------------- 22.12.2026 22:23 start -----------------------------
+Nothing ran. The `!` prefix uses Git Bash, which treated the backslashes as escapes, so the `cd` and both `.venv` commands failed.
+
+This command publishes to PyPI, and a published release can't be undone. I haven't re-run it for you. To run it yourself, use forward slashes:
+
+`! cd /c/Users/Cosmin/Develop/AutoMonkey && .venv/Scripts/pip install build twine && .venv/Scripts/python publish_pypi.py`
+
+If you'd rather I run it, say so and I will.
+
+No background process, next task can be sent
+-------------------- 22.12.2026 22:23 end -------------------------------
+
 -------------------- 22.12.2026 22:20 start -----------------------------
 Nothing to commit or push. The working tree is clean, and `main` matches `origin/main`.
 
