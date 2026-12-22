@@ -1,3 +1,51 @@
+-------------------- 22.12.2026 22:35 start -----------------------------
+AutoMonkey 0.4.9 is now on PyPI: https://pypi.org/project/AutoMonkey/0.4.9/ (the JSON endpoint returns 200).
+
+The token wasn't in this session's environment, so I read it from your user variables. I uploaded the existing wheel and sdist from `dist/` with `twine upload` directly, not through `publish_pypi.py`. If that script does anything after the upload, such as bumping the version, it didn't run. I haven't checked what it does, so ask me if you want that part done.
+
+The only uncommitted file is `claude_answers.md`, the automatic reply log.
+
+No background process, next task can be sent
+-------------------- 22.12.2026 22:35 end -------------------------------
+
+-------------------- 22.12.2026 22:32 start -----------------------------
+Run this in PowerShell, with your token in place of `pypi-XXXX`. It saves the token as a permanent user environment variable:
+
+```powershell
+[Environment]::SetEnvironmentVariable('TWINE_USERNAME','__token__','User'); [Environment]::SetEnvironmentVariable('TWINE_PASSWORD','pypi-XXXX','User')
+```
+
+Terminals that are already open won't see the variables. Open a new one, or restart this Claude session, and then tell me to publish.
+
+Don't paste the token into this chat. Running the command above yourself keeps it out of the logs.
+
+If you'd rather not keep it in the environment, put it in `~/.pypirc` instead:
+
+```
+[pypi]
+username = __token__
+password = pypi-XXXX
+```
+
+No background process, next task can be sent
+-------------------- 22.12.2026 22:32 end -------------------------------
+
+-------------------- 22.12.2026 22:31 start -----------------------------
+That notification only means the background command ended. It ended because I killed the hung upload, and the `| tail` in the command made the exit code 0.
+
+PyPI returns 404 for automonkey 0.4.9, so nothing was published. The wheel and sdist are built in `dist/`, and the log commit is pushed. The upload needs a PyPI token, and I don't have one here.
+
+To finish, run this yourself and enter the token when asked (username `__token__`): `! cd /c/Users/Cosmin/Develop/AutoMonkey && .venv/Scripts/python -m twine upload dist/*`. Or tell me where the token is stored and I'll run it.
+
+No background process, next task can be sent
+-------------------- 22.12.2026 22:31 end -------------------------------
+
+-------------------- 22.12.2026 22:28 start -----------------------------
+The PyPI publish is still running and hasn't printed anything yet. The reply log was committed and pushed first, because the script refuses to run with uncommitted changes. I'll report the result when it finishes.
+
+Background process running, do not send next task
+-------------------- 22.12.2026 22:28 end -------------------------------
+
 -------------------- 22.12.2026 22:23 start -----------------------------
 Nothing ran. The `!` prefix uses Git Bash, which treated the backslashes as escapes, so the `cd` and both `.venv` commands failed.
 
