@@ -1,3 +1,54 @@
+-------------------- 20.12.2026 18:23 start -----------------------------
+That notification is only the old `wb help` command finishing in the background. It isn't a reply from you, and it changes nothing.
+
+N77 is still blocked and is not validated on KDE. The helper terminal on `ubuntu` (claude-helper-repo #9) has a dialog or menu covering its prompt box, so my KDE request never reached it.
+
+I need one of these from you:
+- **`ubuntu`:** close the dialog in helper terminal #9 on that machine and tell me. I'll then resend the ping and the full KDE test request.
+- **Pi 5:** run `sudo apt install kwin-wayland xdg-desktop-portal-kde dbus-x11 python3-venv` on it and tell me. I'll then send the request there.
+- **Stop:** tell me to stop. I'll close N77 with a Done note saying KDE is unverified, add one rework task for what is left, then commit and push.
+
+The only uncommitted changes are the reply log (`claude_answers.md`) and the N77 done mark in `tasklist.json`. I'll commit and push them when this ends.
+
+No background process, next task can be sent
+-------------------- 20.12.2026 18:23 end -------------------------------
+
+-------------------- 20.12.2026 17:03 start -----------------------------
+The helper on the machine called `ubuntu` is blocked, so N77 is still not validated on KDE.
+
+I tried twice to ping `ubuntu`, and both times failed with `claude-helper-repo #9: not ready after 30 s … blocked by box-hidden`. A dialog or menu is covering the prompt box of its helper terminal (claude-helper-repo, terminal #9). Nothing was sent, so I don't know whether `ubuntu` has `/dev/dri/renderD*`, Plasma 6 or sudo.
+
+**What I need from you:**
+- Close the dialog or menu in the helper terminal on `ubuntu` (terminal #9). Then tell me and I'll resend the ping and the full KDE request (`tools/kde_wayland_session.sh`, `AUTOMONKEY_WAYLAND_INTEGRATION=1 tests/test_wayland.py`, scale 1, 1.5 and 2, two monitors, typing, pictures, stop button, whether the portal asks a question).
+- Or tell me to use the Pi 5 instead. That needs you to run `sudo apt install kwin-wayland xdg-desktop-portal-kde dbus-x11 python3-venv` there first.
+
+I haven't touched any task or file. The only uncommitted changes are `claude_answers.md` and the N77 done mark in `tasklist.json`. I'll commit and push them with the final Done note when the validation is finished or you tell me to stop.
+
+No background process, next task can be sent
+-------------------- 20.12.2026 17:03 end -------------------------------
+
+-------------------- 20.12.2026 16:51 start -----------------------------
+The helper request is sent and the validation hasn't run yet, so N77 isn't finished.
+
+- **Helper machine:** it's a physical Raspberry Pi 5 running Linux 7.3 with a desktop. `/dev/dri` has `card0`, `card1` and `renderD128`, so it has the DRM render node that WSL lacked. I haven't confirmed that Plasma 6 is installed there.
+- **Request (Hvysbc1):** it asks the helper to run `tools/kde_wayland_session.sh` and `AUTOMONKEY_WAYLAND_INTEGRATION=1 tests/test_wayland.py`. It then asks for clicks, typing, pictures and the stop button at scale 1, 1.5 and 2, plus two monitors if KWin allows it. It also asks whether the portal shows a question. Logs and the results come back through the scratchpad.
+- **Uncommitted work:** `claude_answers.md` and `tasklist.json` (the N77 done mark) are uncommitted. I'll commit and push them with the final Done note once the helper's results are in.
+
+Background process running, do not send next task
+-------------------- 20.12.2026 16:51 end -------------------------------
+
+-------------------- 20.12.2026 15:04 start -----------------------------
+N76 is fixed and pushed to `main`, but I haven't tried it on a real GTK 4 program on Linux. The new test is skipped on Windows, so I ran the same logic by hand: it clicked at 330,230 as expected.
+
+`_click_at_extents` and `_atspi_rect` in `automonkey/atspi_funcs.py` now take their coordinates from `ai.atspi_tree.screen_extents`. For a GTK 4 control whose screen position AT-SPI reports as 0,0, that function adds the window's own screen position to the control's window-relative extents. So `click_control`, `double_click_control`, `right_click_control` and the focus-grab fallback in `_grab_focus` now click on the control on X11. Other toolkits are unchanged.
+
+The test is `test_click_at_extents_uses_window_origin_for_gtk4` in `tests/test_atspi_funcs.py`. It needs a run on Linux, for example with forceRPA's GNOME Text Editor case.
+
+I also committed the reply log (`claude_answers.md`) that another session had left uncommitted. The N76 Done note is in `tasklist.json`.
+
+No background process, next task can be sent
+-------------------- 20.12.2026 15:04 end -------------------------------
+
 -------------------- 20.12.2026 15:03 start -----------------------------
 I finished N75, and committed and pushed it to `main` (cfe961e). The fix hasn't been tried on a real Chrome page scrolled so the control is out of view. That is the case the task came from.
 

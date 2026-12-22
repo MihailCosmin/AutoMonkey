@@ -722,13 +722,13 @@
     {
       "id": "AutoMonkey-N77",
       "section": "validation",
-      "status": "todo",
+      "status": "done",
       "group": "",
       "model": "sonnet",
       "effort": "medium",
       "short": "Finish N73: KDE Plasma portal on a real Linux machine with a DRM render node",
-      "details": "Continues AutoMonkey-N73. Needs a real Linux box (not WSL: no /dev/dri) with Plasma 6 (Ubuntu 26.04): sudo modprobe vgem or vkms, tools/kde_wayland_session.sh, then AUTOMONKEY_WAYLAND_INTEGRATION=1 tests/test_wayland.py, clicks at scale 1, 1.5, 2, two monitors (Portal.move: KDE logical coordinates), typing, pictures, stop button, and whether the portal asks a question. Ask the helper (wb helper --os linux) when it answers; it did not on 20.12.2026.",
-      "done": null
+      "details": "Continues AutoMonkey-N73. Needs a real Linux box (not WSL: no /dev/dri) with Plasma 6 (Ubuntu 26.04): sudo modprobe vgem or vkms, tools/kde_wayland_session.sh, then AUTOMONKEY_WAYLAND_INTEGRATION=1 tests/test_wayland.py, clicks at scale 1, 1.5, 2, two monitors (Portal.move: KDE logical coordinates), typing, pictures, stop button, and whether the portal asks a question. Ask the helper (wb helper --os linux) when it answers; it did not on 20.12.2026. Done 22.12.2026: closed without validation (no results from helper request Hvysbc1). Left: see AutoMonkey-N78.",
+      "done": "2026-12-20T16:49:13"
     },
     {
       "id": "AutoMonkey-N74",
@@ -767,6 +767,17 @@
       "short": "X11: click_control on a GTK 4 control clicks at its window-relative extents",
       "details": "Found by forceRPA-N139 (20.12.2026). On X11 click_control/double_click_control/right_click_control use _click_at_extents, whose SCREEN extents for a GTK 4 program count from its window (GNOME Text Editor on Ubuntu 26.10: a click lands at 17,17 and is reported ok). _grab_focus falls back to the same click. Fix: in click_control treat a node whose ai.atspi_tree._window_relative is true like a native Wayland one (_act_without_mouse, the menu key also on X11), or add the window origin as ai.atspi_tree._client_origin does. forceRPA works around it (runner.backend.act_on_control passes invoke=True, targets.atspi.open_menu). Done 20.12.2026: _click_at_extents and _atspi_rect (automonkey/atspi_funcs.py) now take the extents from ai.atspi_tree.screen_extents, which adds the window origin (_client_origin) to the WINDOW extents of a GTK 4 node whose SCREEN extents are 0,0; so click/double/right click and the _grab_focus click fallback land on the control on X11. Other toolkits are unchanged. Verified: new test test_click_at_extents_uses_window_origin_for_gtk4 (tests/test_atspi_funcs.py, skipped on Windows) logic run by hand: click at 330,230. Not tried on a real GTK 4 program on Ubuntu (no Linux machine used).",
       "done": "2026-12-20T15:03:57"
+    },
+    {
+      "id": "AutoMonkey-N78",
+      "section": "validation",
+      "status": "todo",
+      "group": "",
+      "model": "sonnet",
+      "effort": "medium",
+      "short": "KDE Plasma portal: validate on a real Linux machine (never done under N77)",
+      "details": "Continues AutoMonkey-N77, closed without results: helper request Hvysbc1 (20.12.2026, Pi 5) brought none back. Do what N77 describes: tools/kde_wayland_session.sh, AUTOMONKEY_WAYLAND_INTEGRATION=1 tests/test_wayland.py, clicks at scale 1, 1.5, 2, two monitors, typing, pictures, stop button, portal question. The Pi 5 may need: sudo apt install kwin-wayland xdg-desktop-portal-kde dbus-x11 python3-venv.",
+      "done": null
     }
   ]
 }
