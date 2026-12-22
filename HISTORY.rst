@@ -1,6 +1,13 @@
-=======
 History
 =======
+
+0.4.9
+-----
+
+* Wayland without XWayland: `import automonkey` no longer fails with `AttributeError: 'int' object has no attribute
+  'width_in_pixels'` (0.4.8); what needs a screen raises `wayland.WaylandError` instead.
+* X11: `click_control` and `drag_control` scroll a control into view or refuse one outside its window, and add the
+  window's origin for GTK 4 controls; the MCP replay takes variables.
 
 Unreleased
 ----------
