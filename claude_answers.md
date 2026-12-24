@@ -1,3 +1,13 @@
+-------------------- 23.12.2026 21:15 start -----------------------------
+Nothing is left to do. `main` already has `pyproject.toml` at 0.4.10, committed as "Bump version to 0.4.10". That is the post-release bump `publish_pypi.py` would have made after uploading 0.4.9.
+
+I ran `bump_version.py` and it moved the version to 0.4.11. That would have skipped 0.4.10, so I reverted it with `git checkout pyproject.toml`.
+
+0.4.9 is live on PyPI. The next release will be 0.4.10. The one uncommitted file is the automatic reply log.
+
+No background process, next task can be sent
+-------------------- 23.12.2026 21:15 end -------------------------------
+
 -------------------- 22.12.2026 22:35 start -----------------------------
 AutoMonkey 0.4.9 is now on PyPI: https://pypi.org/project/AutoMonkey/0.4.9/ (the JSON endpoint returns 200).
 
