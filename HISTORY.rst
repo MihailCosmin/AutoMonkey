@@ -1,6 +1,13 @@
 History
 =======
 
+0.4.10
+------
+
+* Windows (UIA): ``title`` and ``title_re`` of an ``Edit`` or ``Document`` control are matched against its name, as for
+  other controls. pywinauto compared them with the text the field holds, so naming a field by its label timed out once it
+  held text (forceRPA-N202). A selector that picked a field by its content no longer matches it.
+
 0.4.9
 -----
 

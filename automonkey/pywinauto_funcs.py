@@ -17,6 +17,7 @@ Every function takes:
 Use list_controls(window) to see the names of the controls in a window.
 pywinauto is only available on Windows: pip install pywinauto
 """
+import re
 from io import StringIO
 from contextlib import redirect_stdout
 
@@ -25,6 +26,9 @@ from .utils import copy
 _TYPE_KEYS_SPECIAL = "{}+^%~()"
 
 _VALID_BACKENDS = ("uia", "win32", None)
+
+# pywinauto compares "title" with the text of these UIA controls, not with their name
+_CONTENT_TITLES = ("Edit", "Document")
 
 
 def _check_backend(backend: str):
@@ -81,11 +85,32 @@ def get_window(window, backend: str = "uia", timeout: float = 10):
     return spec
 
 
-def _control_spec(win, control):
+def _by_name(control: dict) -> dict:
+    """The criteria with "title"/"title_re" of an Edit or Document matched against its name (its label), as for
+    every other control: pywinauto would compare it with the text the field holds."""
+    if control.get("control_type") not in _CONTENT_TITLES:
+        return control
+    title, title_re = control.get("title"), control.get("title_re")
+    if title is None and title_re is None:
+        return control
+    criteria = {key: value for key, value in control.items() if key not in ("title", "title_re")}
+    pattern = None if title is not None else re.compile(title_re)
+    also = control.get("predicate_func")
+
+    def named(element) -> bool:
+        name = element.name or ""
+        found = name == title if pattern is None else pattern.match(name) is not None
+        return found and (also is None or also(element))
+
+    criteria["predicate_func"] = named
+    return criteria
+
+
+def _control_spec(win, control, backend: str = "uia"):
     if control is None:
         return win
     if isinstance(control, dict):
-        return win.child_window(**control)
+        return win.child_window(**(control if backend == "win32" else _by_name(control)))
     return win.child_window(best_match=control)
 
 
@@ -95,14 +120,15 @@ def get_control(window, control=None, backend: str = "uia", timeout: float = 10)
     Args:
         window (str): title of the window (regex) or a pywinauto window object.
         control (str | dict, optional): best-match name or search criteria.
-            None returns the window itself.
+            None returns the window itself. With "uia", "title" and "title_re" of an
+            Edit or Document are its name (label), not the text it holds.
         backend (str, optional): "uia" or "win32". Defaults to "uia".
         timeout (float, optional): seconds to wait. Defaults to 10.
 
     Returns:
         pywinauto control wrapper
     """
-    return _control_spec(get_window(window, backend, timeout), control).wait("exists", timeout=timeout)
+    return _control_spec(get_window(window, backend, timeout), control, backend).wait("exists", timeout=timeout)
 
 
 def start_app(command: str, backend: str = "uia", timeout: float = 10):
@@ -318,7 +344,7 @@ def wait_control(window, control=None, state: str = "exists visible",
         AutoMonkeyCancelled: if cancel was set.
     """
     if cancel is None:
-        return _control_spec(get_window(window, backend, timeout), control).wait(state, timeout=timeout)
+        return _control_spec(get_window(window, backend, timeout), control, backend).wait(state, timeout=timeout)
     import time as _time
     from .utils import _is_cancelled
     from .exceptions import AutoMonkeyCancelled
@@ -329,7 +355,7 @@ def wait_control(window, control=None, state: str = "exists visible",
             raise AutoMonkeyCancelled("wait_control was cancelled")
         left = end - _time.monotonic()
         try:
-            return _control_spec(get_window(window, backend, max(0.1, min(0.5, left))), control).wait(
+            return _control_spec(get_window(window, backend, max(0.1, min(0.5, left))), control, backend).wait(
                 state, timeout=max(0.1, min(0.5, left)))
         except (pywinauto.timings.TimeoutError, pywinauto.findwindows.ElementNotFoundError):
             if left <= 0.5:

@@ -67,6 +67,34 @@ def test_control_spec():
     assert win.criteria == {"title": "Save", "control_type": "Button"}
 
 
+class Named:
+    def __init__(self, name):
+        self.name = name
+
+
+@pytest.mark.parametrize("control_type", ["Edit", "Document"])
+def test_control_spec_matches_the_name_of_a_text_field(control_type):
+    win = FakeSpec()
+    pf._control_spec(win, {"title": "Customer", "control_type": control_type, "found_index": 1})
+    predicate = win.criteria.pop("predicate_func")
+    assert win.criteria == {"control_type": control_type, "found_index": 1}
+    assert predicate(Named("Customer")) and not predicate(Named("Customer name"))
+
+
+def test_control_spec_text_field_title_re_and_own_predicate():
+    win = FakeSpec()
+    pf._control_spec(win, {"title_re": "Cust", "control_type": "Edit", "predicate_func": lambda e: "2" in e.name})
+    predicate = win.criteria["predicate_func"]
+    assert "title_re" not in win.criteria
+    assert predicate(Named("Customer 2")) and not predicate(Named("Customer")) and not predicate(Named("A Cust 2"))
+
+
+def test_control_spec_win32_text_field_keeps_title():
+    win = FakeSpec()
+    pf._control_spec(win, {"title": "abc", "control_type": "Edit"}, "win32")
+    assert win.criteria == {"title": "abc", "control_type": "Edit"}
+
+
 @pytest.mark.parametrize("state, checked, expected", [(0, True, 1), (1, True, 1), (1, False, 0), (0, False, 0)])
 def test_check_control_uia_toggle(monkeypatch, state, checked, expected):
     box = FakeToggle(state)
